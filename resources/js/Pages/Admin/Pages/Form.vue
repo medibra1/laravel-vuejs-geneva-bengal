@@ -9,15 +9,22 @@ import RichTextEditor from '@/Components/RichTextEditor.vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
+import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
-import type { CmsPage } from '@/types/models';
+import type { CmsPage, PageMenuGroupOption } from '@/types/models';
 
 const props = defineProps<{
     page?: CmsPage & { id: number };
+    menuGroups: PageMenuGroupOption[];
 }>();
 
+// "No group" first: a page outside every dropdown is still reachable by
+// URL (legal notice, landing page…). The group list itself is fixed in
+// code — see App\Enums\PageMenuGroup.
+const menuGroupOptions = [{ value: null, label: 'Aucun (hors menu)' }, ...props.menuGroups];
+
 const form = useForm({
-    menu_group: props.page?.menu_group ?? '',
+    menu_group: props.page?.menu_group ?? null,
     order: props.page?.order ?? 0,
     title: {
         fr: props.page?.title.fr ?? '',
@@ -62,8 +69,18 @@ function submit(): void {
                 <form class="space-y-6 bg-white dark:bg-neutral-800 p-6 shadow-sm sm:rounded-lg" @submit.prevent="submit">
                     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                         <div>
-                            <InputLabel for="menu_group" value="Groupe de menu (optionnel)" />
-                            <InputText id="menu_group" v-model="form.menu_group" class="mt-1 w-full" />
+                            <InputLabel for="menu_group" value="Menu" />
+                            <Select
+                                v-model="form.menu_group"
+                                input-id="menu_group"
+                                :options="menuGroupOptions"
+                                option-label="label"
+                                option-value="value"
+                                class="mt-1 w-full"
+                            />
+                            <p class="mt-1 text-xs text-gray-500">
+                                Menu déroulant du site dans lequel la page apparaît. Sans menu, la page reste accessible par son lien.
+                            </p>
                             <InputError :message="form.errors.menu_group" />
                         </div>
 
