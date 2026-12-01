@@ -104,13 +104,20 @@ export interface Gallery {
 export interface CmsPage {
     id?: number;
     slug?: string;
-    menu_group: string | null;
+    menu_group: PageMenuGroup | null;
     order: number;
     title: { fr: string; en: string };
     body: { fr: string; en: string } | null;
     meta_title: { fr: string; en: string } | null;
     meta_description: { fr: string; en: string } | null;
     is_published: boolean;
+}
+
+export type PageMenuGroup = 'race_info' | 'adoption';
+
+export interface PageMenuGroupOption {
+    value: PageMenuGroup;
+    label: string;
 }
 
 export interface MenuPage {

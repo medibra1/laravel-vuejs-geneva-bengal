@@ -102,3 +102,43 @@ it('lets an admin delete a page', function () {
     $response->assertRedirect(route('admin.pages.index'));
     expect(Page::find($page->id))->toBeNull();
 });
+
+it('rejects a menu group the public nav does not render', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $response = $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'menu_group' => 'Nouveau groupe',
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'is_published' => true,
+    ]);
+
+    $response->assertSessionHasErrors('menu_group');
+    expect(Page::count())->toBe(0);
+});
+
+it('lets an admin create a page outside any menu group', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'menu_group' => null,
+        'title' => ['fr' => 'Mentions légales', 'en' => 'Legal notice'],
+        'is_published' => true,
+    ])->assertRedirect(route('admin.pages.index'));
+
+    expect(Page::first()->menu_group)->toBeNull();
+});
+
+it('passes the available menu groups to the page form', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->get(route('admin.pages.create'))
+        ->assertInertia(fn ($page) => $page
+            ->component('Admin/Pages/Form')
+            ->has('menuGroups', 2)
+            ->where('menuGroups.0.value', 'race_info')
+            ->where('menuGroups.1.value', 'adoption')
+        );
+});

@@ -5,11 +5,16 @@ import Button from 'primevue/button';
 import Column from 'primevue/column';
 import DataTable from 'primevue/datatable';
 import Tag from 'primevue/tag';
-import type { CmsPage, Paginated } from '@/types/models';
+import type { CmsPage, PageMenuGroupOption, Paginated } from '@/types/models';
 
-defineProps<{
+const props = defineProps<{
     pages: Paginated<CmsPage & { id: number; slug: string }>;
+    menuGroups: PageMenuGroupOption[];
 }>();
+
+function menuGroupLabel(value: string | null): string {
+    return props.menuGroups.find((group) => group.value === value)?.label ?? '—';
+}
 
 function goToPage(page: number): void {
     router.get(route('admin.pages.index'), { page }, { preserveState: true, preserveScroll: true });
@@ -43,7 +48,9 @@ function destroy(cmsPage: { id: number; slug: string }): void {
                             <template #body="{ data }">{{ data.title.fr }}</template>
                         </Column>
                         <Column field="slug" header="Slug" />
-                        <Column field="menu_group" header="Groupe de menu" />
+                        <Column header="Menu">
+                            <template #body="{ data }">{{ menuGroupLabel(data.menu_group) }}</template>
+                        </Column>
                         <Column field="order" header="Ordre" />
                         <Column header="Statut">
                             <template #body="{ data }">
