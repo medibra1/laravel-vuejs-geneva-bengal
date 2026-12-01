@@ -24,25 +24,29 @@ class NewsletterSubscriberController extends Controller
     }
 
     /**
-     * Full CSV of every subscriber, for one-off offline use. Semicolon
+     * CSV of every confirmed subscriber (active or since unsubscribed), for
+     * one-off offline use. Pending double opt-in signups are left out: they
+     * never proved they own the address, so they must never be mailed.
+     * Semicolon
      * delimiter (not comma) and a UTF-8 BOM: Excel's French locale reads
      * comma-separated files as a single column and mangles accented
      * headers without the BOM.
      */
     public function export(): StreamedResponse
     {
-        $subscribers = NewsletterSubscriber::query()->orderBy('email')->get();
+        $subscribers = NewsletterSubscriber::query()->whereNotNull('confirmed_at')->orderBy('email')->get();
 
         return response()->streamDownload(function () use ($subscribers): void {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['E-mail', 'Statut', 'Inscrit le', 'Désabonné le'], ';');
+            fputcsv($handle, ['E-mail', 'Statut', 'Inscrit le', 'Confirmé le', 'Désabonné le'], ';');
 
             foreach ($subscribers as $subscriber) {
                 fputcsv($handle, [
                     $subscriber->email,
                     $subscriber->isUnsubscribed() ? 'Désabonné' : 'Actif',
                     $subscriber->created_at?->toDateString(),
+                    $subscriber->confirmed_at?->toDateString(),
                     $subscriber->unsubscribed_at?->toDateString(),
                 ], ';');
             }

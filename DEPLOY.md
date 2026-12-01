@@ -186,6 +186,21 @@ inutile : le mot de passe Infomaniak protège contre la découverte de
 l'URL, le jeton applicatif reste valable même si ce mot de passe fuit
 autrement.
 
+### Ce que fait chaque appel à `/cron/run`
+
+| Tâche | Fréquence réelle | Rôle |
+|---|---|---|
+| `schedule:run` + `queue:work --stop-when-empty` | chaque appel | tâches planifiées dues + emails en attente |
+| `ReconcileCheckouts` | chaque appel | rattrape un webhook Stripe manqué |
+| `activitylog:clean --force` | 1×/30 jours (`Cache::add()`) | purge du journal d'activité > 365 jours |
+| `disposable:update` | 1×/7 jours (`Cache::add()`) | met à jour la liste des domaines email jetables (écrite dans `storage/framework/disposable_domains.json`, doit rester accessible en écriture) ; une source injoignable est journalisée sans faire échouer l'appel, la liste précédente (ou celle fournie avec le package) reste utilisée |
+| `model:prune` (`NewsletterSubscriber`) | 1×/jour (`Cache::add()`) | supprime les inscriptions newsletter jamais confirmées après 30 jours (double opt-in) |
+
+Les tâches à fréquence réduite sont gardées par `Cache::add()` parce que le
+Planificateur Infomaniak ne garantit pas de tomber sur le créneau exact de
+`schedule:run` (voir plus haut) ; elles restent aussi déclarées dans
+`routes/console.php` pour un environnement avec un vrai crontab.
+
 ## 5. Domaine : de `dev.genevabengals.ch` au domaine final
 
 **Vérifié par grep sur tout `app/`, `config/`, `routes/`,

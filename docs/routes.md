@@ -45,8 +45,9 @@ guards) in the sections below.
 | GET | `/a-propos` | `pages.a-propos` | `PageController@show` (slug fixed to `a-propos`) |
 | GET | `/contact` | `pages.contact` | `PageController@show` (slug fixed to `contact`) |
 | GET | `/pages/{slug}` | `pages.show` | `PageController@show` — generic CMS pages |
-| POST | `/contact` | `contact.store` | `ContactController@store` — honeypot-protected |
-| POST | `/newsletter` | `newsletter.store` | `NewsletterController@store` — honeypot-protected |
+| POST | `/contact` | `contact.store` | `ContactController@store` — throttled 3/h per IP, honeypot fields required |
+| POST | `/newsletter` | `newsletter.store` | `NewsletterController@store` — throttled 5/h per IP, honeypot fields required |
+| GET | `/newsletter/confirm/{subscriber}` | `newsletter.confirm` | `NewsletterController@confirm` — signed link (double opt-in) |
 | GET | `/newsletter/unsubscribe/{token}` | `newsletter.unsubscribe` | `NewsletterController@unsubscribe` |
 | POST | `/deposits` | `deposits.store` | `DepositController@store` — form only, no Stripe call |
 | GET | `/deposits` | *(unnamed)* | redirects to `cats.index` |
@@ -165,9 +166,12 @@ slug `contact`, `{id, name}|null` from `?chaton=slug`), `faqItems` (if
 slug `faq`, array of `{id, question, answer}`).
 
 ### `ContactController`
-**store** — POST `/contact` (`contact.store`). Middleware:
-`ProtectAgainstSpam`. Request: `Public\StoreContactRequestRequest` —
-`name` (required, string, max:255), `email` (required, email, max:255),
+**store** — POST `/contact` (`contact.store`). Middleware (in order): `throttle:contact` (3/hour per IP, named limiter
+in `AppServiceProvider::boot()`), `RequireHoneypotFields` (rejects a POST
+missing the honeypot fields — `ProtectAgainstSpam` alone skips such
+requests), `ProtectAgainstSpam`. Request:
+`Public\StoreContactRequestRequest` — `name` (required, string, max:255),
+`email` (see [Public email rule](#public-email-rule)),
 `reason` (required, `Rule::enum(ContactReason::class)`), `cat_id`
 (nullable, exists:cats,id), `city` (nullable, string, max:255), `message`
 (required, string, max:5000). Creates `ContactRequest`, notifies active
@@ -175,17 +179,44 @@ staff + sends the visitor a locale-pinned confirmation email. → plain
 `redirect()->back()->with('success', ...)`, not an Inertia render.
 
 ### `NewsletterController`
-**store** — POST `/newsletter` (`newsletter.store`). Middleware:
-`ProtectAgainstSpam`. Request: `Public\StoreNewsletterSubscriberRequest`
-— `email` (required, email, max:255). `firstOrNew` by email; on new/
-re-subscription sets `unsubscribe_token`, clears `unsubscribed_at`,
-notifies staff + sends a locale-pinned confirmation email. → `back()->with('success', ...)`.
+**store** — POST `/newsletter` (`newsletter.store`). Same middleware as
+contact, with the `throttle:newsletter` limiter (5/hour per IP). Request:
+`Public\StoreNewsletterSubscriberRequest` — `email` (see
+[Public email rule](#public-email-rule)). **Double opt-in**: `firstOrNew` by
+email; unless the address is already confirmed and active, saves it as
+pending (`confirmed_at = null`; an unsubscribed address is reset to pending)
+and emails a locale-pinned `NewsletterConfirmationRequestNotification` with a
+signed link. No staff alert, no welcome email at this stage. Always →
+`back()->with('success', ...)` with the same "check your inbox" message,
+whatever the address's state.
+
+**confirm** — GET `/newsletter/confirm/{subscriber}` (`newsletter.confirm`).
+Signed URL from `URL::temporarySignedRoute()`, valid
+`NewsletterConfirmationRequestNotification::LINK_VALID_DAYS` (7) days; the
+signature is checked in the controller (`hasValidSignature()`), not via the
+`signed` middleware, so a bad link renders a page instead of a 403. First
+valid click sets `confirmed_at`, notifies staff
+(`NewNewsletterSubscriberNotification`) and sends the welcome email with the
+unsubscribe link (`NewsletterSubscriptionConfirmedNotification`); later
+clicks change nothing. → `Public/NewsletterConfirmed`: `status`
+(`confirmed` | `invalid`).
 
 **unsubscribe** — GET `/newsletter/unsubscribe/{token}`
 (`newsletter.unsubscribe`). No validation. Looks up by
 `unsubscribe_token`; if found and not already unsubscribed, sets
 `unsubscribed_at = now()`. → `Public/NewsletterUnsubscribed`: `found`
 (bool) — same page renders regardless of match.
+
+### Public email rule
+Contact and newsletter share the same `email` rules: `bail`, `required`,
+`max:255`, `Rule::email()->rfcCompliant()->validateMxRecord()` (=
+`email:rfc,dns`, the domain must accept mail — `example.com` is rejected,
+it publishes a null MX) and `(new Indisposable)->inspectMxRecords()`
+(`propaganistas/laravel-disposable-email`: throwaway inbox services, also
+matched through their MX backend). Error messages are field-scoped in each
+Form Request's `messages()`, translated through `lang/{fr,en}.json`.
+A request over a throttle limit made through Inertia is sent back with a
+flash `error` toast instead of a 429 page (`bootstrap/app.php`).
 
 ### `DepositController`
 **store** — POST `/deposits` (`deposits.store`). Middleware:
@@ -247,8 +278,12 @@ not detailed here.
 No controller. Middleware: `throttle:10,1`. Reads `?token=` directly,
 `abort_unless(hash_equals(config('app.cron_secret'), $token), 403)`. Runs
 `schedule:run`, `queue:work --stop-when-empty --max-time=50`,
-unconditionally `dispatch_sync(new ReconcileCheckouts)` (idempotent), and
-`activitylog:clean --force` gated by a 30-day `Cache::add()` claim. →
+unconditionally `dispatch_sync(new ReconcileCheckouts)` (idempotent), then
+three `Cache::add()`-gated maintenance tasks: `activitylog:clean --force`
+(30 days), `disposable:update` (7 days, exceptions caught and reported so a
+CDN outage never fails the endpoint) and `model:prune` on
+`NewsletterSubscriber` (1 day, deletes signups left unconfirmed for 30
+days). →
 plain text `response('OK', 200)`. See [architecture.md](architecture.md#the-cronrun-endpoint--why-it-exists).
 
 ## Admin — `app/Http/Controllers/Admin/`
@@ -520,11 +555,15 @@ Request: `Admin\UpdateContactRequestRequest` — `status` (required,
 Not a resource — 3 explicit routes.
 
 **index** — GET `admin/newsletter-subscribers`. → `subscribers`
-(paginated 20, latest first).
+(paginated 20, latest first). Status shown as Actif / Désabonné / En
+attente de confirmation (`confirmed_at` null); pending rows have no
+(un)subscribe action.
 
 **export** — GET `admin/newsletter-subscribers/export`. No validation. →
 `response()->streamDownload(...)`: CSV, `;`-separated + UTF-8 BOM, columns
-`E-mail, Statut, Inscrit le, Désabonné le` — not Inertia/JSON.
+`E-mail, Statut, Inscrit le, Confirmé le, Désabonné le` — not Inertia/JSON.
+Only confirmed subscribers (pending double opt-in signups are excluded,
+they never proved they own the address).
 
 **toggleUnsubscribed** — PATCH
 `admin/newsletter-subscribers/{id}/toggle-unsubscribed`. No Form Request.

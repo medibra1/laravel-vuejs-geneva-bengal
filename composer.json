@@ -13,6 +13,7 @@
         "laravel/tinker": "^3.0",
         "mews/purifier": "^3.4",
         "niels-numbers/laravel-localizer": "*",
+        "propaganistas/laravel-disposable-email": "^3.0",
         "spatie/laravel-activitylog": "^4.12",
         "spatie/laravel-honeypot": "^4.7",
         "spatie/laravel-medialibrary": "^11.23",

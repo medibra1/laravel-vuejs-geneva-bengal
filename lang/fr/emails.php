@@ -8,6 +8,14 @@ return [
         'line_reminder' => 'Voici un rappel de votre message :',
     ],
 
+    'newsletter_confirm_request' => [
+        'subject' => 'Confirmez votre inscription à la newsletter — Geneva Bengal',
+        'greeting' => 'Bonjour,',
+        'line_confirm' => 'Merci de votre intérêt pour la newsletter Geneva Bengal. Cliquez sur le bouton ci-dessous pour confirmer votre inscription.',
+        'action_confirm' => 'Confirmer mon inscription',
+        'line_ignore' => "Ce lien est valable :days jours. Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail : vous ne serez pas inscrit(e).",
+    ],
+
     'newsletter_confirmed' => [
         'subject' => "Confirmation d'inscription à la newsletter — Geneva Bengal",
         'greeting' => 'Bonjour,',

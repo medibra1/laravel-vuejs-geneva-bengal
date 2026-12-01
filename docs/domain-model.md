@@ -138,14 +138,23 @@ Contact/Gallery), the roles/permissions system itself.
 ## `ContactRequest`, `NewsletterSubscriber`
 
 - **`ContactRequest`** — `reason` (`ContactReason`: adopt/waiting_list/
-  question), `cat_id` nullable, `status` (`ContactStatus`), protected by
-  `spatie/laravel-honeypot` on the public form.
-- **`NewsletterSubscriber`** — `unsubscribe_token` (unique), `unsubscribed_at`
-  (nullable). One-click unsubscribe (`/newsletter/unsubscribe/{token}`)
+  question), `cat_id` nullable, `status` (`ContactStatus`).
+- **`NewsletterSubscriber`** — `unsubscribe_token` (unique), `confirmed_at`
+  (nullable — double opt-in), `unsubscribed_at` (nullable). Three states:
+  **pending** (signed up, link not clicked yet), **active** (`scopeActive()`:
+  confirmed and not unsubscribed — the only addresses that may be emailed),
+  **unsubscribed**. Pending rows are excluded from the admin CSV export and
+  deleted after `PENDING_RETENTION_DAYS` (30) via `Prunable`. Signing up
+  again after unsubscribing goes back to pending. One-click unsubscribe (`/newsletter/unsubscribe/{token}`)
   is a compliance requirement, not just a feature — see CLAUDE.md 2026-08-07
   for the audit finding that flagged its absence. No third-party mailing
   list sync (Brevo integration was built once, then explicitly removed —
   export CSV is the only bulk-export path today).
+
+Both public forms share the same anti-spam stack: per-IP rate limit,
+honeypot fields required (`RequireHoneypotFields` + `ProtectAgainstSpam`),
+and an email rule that rejects domains without mail servers and disposable
+inbox services — see [routes.md](routes.md#public-email-rule).
 
 ## Seeding
 

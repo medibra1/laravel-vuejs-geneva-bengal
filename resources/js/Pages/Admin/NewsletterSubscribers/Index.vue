@@ -15,6 +15,20 @@ function goToPage(page: number): void {
     router.get(route('admin.newsletter-subscribers.index'), { page }, { preserveState: true, preserveScroll: true });
 }
 
+/**
+ * Pending = signed up but never clicked the double opt-in link; such rows
+ * are excluded from the CSV export and pruned after 30 days.
+ */
+function status(subscriber: NewsletterSubscriber): { label: string; severity: 'secondary' | 'success' | 'warn' } {
+    if (subscriber.unsubscribed_at) {
+        return { label: 'Désabonné', severity: 'secondary' };
+    }
+
+    return subscriber.confirmed_at
+        ? { label: 'Actif', severity: 'success' }
+        : { label: 'En attente de confirmation', severity: 'warn' };
+}
+
 function toggleUnsubscribed(subscriber: NewsletterSubscriber): void {
     const question = subscriber.unsubscribed_at
         ? `Réabonner ${subscriber.email} ?`
@@ -56,15 +70,13 @@ function toggleUnsubscribed(subscriber: NewsletterSubscriber): void {
                         </Column>
                         <Column header="Statut">
                             <template #body="{ data }">
-                                <Tag
-                                    :value="data.unsubscribed_at ? 'Désabonné' : 'Actif'"
-                                    :severity="data.unsubscribed_at ? 'secondary' : 'success'"
-                                />
+                                <Tag :value="status(data).label" :severity="status(data).severity" />
                             </template>
                         </Column>
                         <Column header="Actions">
                             <template #body="{ data }">
                                 <Button
+                                    v-if="data.confirmed_at"
                                     :label="data.unsubscribed_at ? 'Réabonner' : 'Désabonner'"
                                     :severity="data.unsubscribed_at ? 'success' : 'danger'"
                                     size="small"

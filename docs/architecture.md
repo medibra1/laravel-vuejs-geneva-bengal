@@ -61,7 +61,9 @@ app/
 │   │   │                     SiteSettingController, NotificationController
 │   │   └── Auth/              Breeze scaffolding
 │   ├── Middleware/
-│   │   └── HandleInertiaRequests.php   shared Inertia props — see below
+│   │   ├── HandleInertiaRequests.php   shared Inertia props — see below
+│   │   └── RequireHoneypotFields.php   rejects contact/newsletter POSTs missing the
+│   │                                   honeypot fields (see routes.md)
 │   └── Requests/               one Form Request per write endpoint
 ├── Services/
 │   ├── DashboardService.php      KPI/chart aggregation, pure Eloquent — see admin.md
@@ -77,7 +79,8 @@ resources/js/
 ├── Pages/
 │   ├── Public/                Home, ChatonsDisponibles, ChatonDetail, Reproducteurs,
 │   │                          PorteesPrevues, Page (generic CMS page), Galerie,
-│   │                          DepositPay, DepositReturn, NewsletterUnsubscribed
+│   │                          DepositPay, DepositReturn, NewsletterConfirmed,
+│                          NewsletterUnsubscribed
 │   └── Admin/                 Cats/Adoption, Cats/Breeders, Owners, Litters, Galleries,
 │                              Pages, FaqItems, Testimonials, Deposits, Users, Settings,
 │                              Dashboard, ActivityLog, ContactRequests,
@@ -131,7 +134,7 @@ drilling:
 | `menuPages` | CMS pages with a `menu_group`, for the public dropdown nav |
 | `colors` | full color list, for the public "browse by color" nav |
 | `socialLinks`, `address`, `phone`, `email`, `logoUrl` | from `site_settings`, needed on every public page (header/footer) |
-| `honeypot` | `spatie/laravel-honeypot` config, for public forms |
+| `honeypot` | `spatie/laravel-honeypot` field names + encrypted timestamp, for the contact/newsletter forms (`randomize_name_field_name` is off so the name is stable) |
 | `alternateUrls` | hreflang alternates for the current page — see [seo.md](seo.md) |
 | `ziggy` | route table, including for SSR — see above |
 
@@ -179,10 +182,18 @@ it calls `schedule:run`, drains the queue (`queue:work
 calling this URL at least every 15 minutes, not on `schedule:run`'s exact
 `:00/:15/:30/:45` slots — also dispatches `ReconcileCheckouts` directly on
 every single call (cheap and idempotent, see [payments.md](payments.md))
-rather than only when the two happen to align. The monthly
-`activitylog:clean` purge uses `Cache::add()` with a 30-day TTL instead,
-since it's a single `DELETE` that doesn't need to run on every call — see
-[admin.md](admin.md#activity-log).
+rather than only when the two happen to align. Maintenance tasks that
+don't need to run on every call are gated by `Cache::add()` with a TTL
+matching their frequency instead:
+
+| Task | TTL | Purpose |
+|---|---|---|
+| `activitylog:clean --force` | 30 days | purge old audit entries — see [admin.md](admin.md#activity-log) |
+| `disposable:update` | 7 days | refresh the disposable email domain list (errors caught + reported) |
+| `model:prune` (`NewsletterSubscriber`) | 1 day | delete newsletter signups never confirmed after 30 days |
+
+Each one is also declared in `routes/console.php` for an environment with
+a real scheduler.
 
 ## Testing layout
 

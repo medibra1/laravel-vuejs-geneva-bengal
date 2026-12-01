@@ -2,9 +2,10 @@
     "Your message has been sent.": "Your message has been sent.",
     "This kitten has already been reserved.": "This kitten has already been reserved.",
     "Someone else is currently paying for this kitten. Please try again in a few minutes.": "Someone else is currently paying for this kitten. Please try again in a few minutes.",
-    "Subscribed.": "Subscribed.",
     "Too many attempts. Please try again later.": "Too many attempts. Please try again later.",
     "Please enter your email address.": "Please enter your email address.",
     "Please enter a valid email address.": "Please enter a valid email address.",
-    "The email address may not exceed 255 characters.": "The email address may not exceed 255 characters."
+    "The email address may not exceed 255 characters.": "The email address may not exceed 255 characters.",
+    "Disposable email addresses are not accepted.": "Disposable email addresses are not accepted.",
+    "Please check your inbox to confirm your subscription.": "Thank you! Please check your inbox to confirm your subscription."
 }
