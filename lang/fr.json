@@ -6,5 +6,6 @@
     "Too many attempts. Please try again later.": "Trop de tentatives. Veuillez réessayer plus tard.",
     "Please enter your email address.": "Veuillez saisir votre adresse e-mail.",
     "Please enter a valid email address.": "Veuillez saisir une adresse e-mail valide.",
-    "The email address may not exceed 255 characters.": "L'adresse e-mail ne doit pas dépasser 255 caractères."
+    "The email address may not exceed 255 characters.": "L'adresse e-mail ne doit pas dépasser 255 caractères.",
+    "Disposable email addresses are not accepted.": "Les adresses e-mail jetables ne sont pas acceptées."
 }

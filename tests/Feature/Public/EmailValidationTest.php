@@ -77,3 +77,21 @@ it('accepts a newsletter email on a domain with real MX records', function () {
 
     expect(NewsletterSubscriber::count())->toBe(1);
 });
+
+it('rejects a disposable email address on both forms, with a translated message', function () {
+    refreshApplicationWithLocale('fr');
+    config(['honeypot.enabled' => false]);
+
+    $this->post('/fr/newsletter', ['email' => 'visitor@yopmail.com'])
+        ->assertSessionHasErrors(['email' => 'Les adresses e-mail jetables ne sont pas acceptées.']);
+
+    $this->post('/fr/contact', [
+        'name' => 'Bot',
+        'email' => 'visitor@mailinator.com',
+        'reason' => ContactReason::Question->value,
+        'message' => 'Bonjour',
+    ])->assertSessionHasErrors(['email' => 'Les adresses e-mail jetables ne sont pas acceptées.']);
+
+    expect(NewsletterSubscriber::count())->toBe(0);
+    expect(ContactRequest::count())->toBe(0);
+});

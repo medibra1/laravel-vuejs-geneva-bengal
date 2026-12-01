@@ -23,3 +23,11 @@ Schedule::job(new ReconcileCheckouts)->everyFifteenMinutes();
 // running promptly. --force skips ConfirmableTrait's interactive prompt,
 // which would otherwise block every run in production.
 Schedule::command('activitylog:clean --force')->monthly();
+
+// Refreshes the disposable email domain list (propaganistas/
+// laravel-disposable-email, used by the public contact/newsletter forms).
+// The package ships a bundled list, so this only keeps it current —
+// nothing breaks if a run fails. /cron/run triggers it as well, for shared
+// hosting where this weekly slot isn't guaranteed to be hit (see
+// routes/web.php).
+Schedule::command('disposable:update')->weekly();

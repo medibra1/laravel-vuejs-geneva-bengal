@@ -140,6 +140,18 @@ Route::get('/cron/run', function (Request $request) {
         Artisan::call('activitylog:clean', ['--force' => true]);
     }
 
+    // Same reasoning, weekly: keeps the disposable email domain list
+    // current (see routes/console.php). The command throws when its remote
+    // source is unreachable — caught so a CDN outage never fails this
+    // endpoint; the bundled/previous list simply stays in use.
+    if (Cache::add('disposable-update-last-run', now(), now()->addDays(7))) {
+        try {
+            Artisan::call('disposable:update');
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
     return response('OK', 200);
 })->middleware('throttle:10,1')->name('cron.run');
 

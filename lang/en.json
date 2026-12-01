@@ -6,5 +6,6 @@
     "Too many attempts. Please try again later.": "Too many attempts. Please try again later.",
     "Please enter your email address.": "Please enter your email address.",
     "Please enter a valid email address.": "Please enter a valid email address.",
-    "The email address may not exceed 255 characters.": "The email address may not exceed 255 characters."
+    "The email address may not exceed 255 characters.": "The email address may not exceed 255 characters.",
+    "Disposable email addresses are not accepted.": "Disposable email addresses are not accepted."
 }

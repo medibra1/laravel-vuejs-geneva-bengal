@@ -6,6 +6,7 @@ use App\Enums\ContactReason;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Propaganistas\LaravelDisposableEmail\Validation\Indisposable;
 
 class StoreContactRequestRequest extends FormRequest
 {
@@ -22,7 +23,11 @@ class StoreContactRequestRequest extends FormRequest
      * `email:rfc,dns` in its fluent Laravel 12+ form: RFC syntax plus a
      * real DNS lookup, so made-up domains are rejected before anything is
      * stored or emailed. Note: domains with a "null MX" record, such as
-     * example.com, are rejected too.
+     * example.com, are rejected too. Indisposable then blocks throwaway
+     * inbox services (yopmail, mailinator...) — with MX inspection, so a
+     * freshly rotated front domain pointing at a known disposable backend
+     * is caught too. `bail` skips both DNS lookups on an obviously invalid
+     * value.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -30,7 +35,7 @@ class StoreContactRequestRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', Rule::email()->rfcCompliant()->validateMxRecord(), 'max:255'],
+            'email' => ['bail', 'required', 'max:255', Rule::email()->rfcCompliant()->validateMxRecord(), (new Indisposable)->inspectMxRecords()],
             'reason' => ['required', Rule::enum(ContactReason::class)],
             'cat_id' => ['nullable', 'exists:cats,id'],
             'city' => ['nullable', 'string', 'max:255'],
@@ -50,6 +55,7 @@ class StoreContactRequestRequest extends FormRequest
             'email.required' => __('Please enter your email address.'),
             'email.email' => __('Please enter a valid email address.'),
             'email.max' => __('The email address may not exceed 255 characters.'),
+            'email.indisposable' => __('Disposable email addresses are not accepted.'),
         ];
     }
 }
