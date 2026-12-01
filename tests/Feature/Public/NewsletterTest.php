@@ -23,10 +23,10 @@ it('subscribes an email, notifies staff by mail and bell, and emails a confirmat
     $activeAdmin = User::factory()->create(['is_active' => true]);
     $activeAdmin->assignRole('admin');
 
-    $response = $this->post('/fr/newsletter', ['email' => 'fan@example.com']);
+    $response = $this->post('/fr/newsletter', ['email' => 'fan@gmail.com']);
 
     $response->assertRedirect();
-    $subscriber = NewsletterSubscriber::where('email', 'fan@example.com')->sole();
+    $subscriber = NewsletterSubscriber::where('email', 'fan@gmail.com')->sole();
     expect($subscriber->unsubscribe_token)->not->toBeNull();
     expect($subscriber->isUnsubscribed())->toBeFalse();
     Notification::assertSentTo($activeAdmin, NewNewsletterSubscriberNotification::class, function ($notification) {
@@ -35,7 +35,7 @@ it('subscribes an email, notifies staff by mail and bell, and emails a confirmat
     });
     Notification::assertSentOnDemand(
         NewsletterSubscriptionConfirmedNotification::class,
-        fn (NewsletterSubscriptionConfirmedNotification $notification, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'fan@example.com',
+        fn (NewsletterSubscriptionConfirmedNotification $notification, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'fan@gmail.com',
     );
 });
 
@@ -43,12 +43,12 @@ it('is idempotent for an email that already subscribed, and does not notify or e
     refreshApplicationWithLocale('fr');
     config(['honeypot.enabled' => false]);
     Notification::fake();
-    NewsletterSubscriber::factory()->create(['email' => 'fan@example.com']);
+    NewsletterSubscriber::factory()->create(['email' => 'fan@gmail.com']);
 
-    $response = $this->post('/fr/newsletter', ['email' => 'fan@example.com']);
+    $response = $this->post('/fr/newsletter', ['email' => 'fan@gmail.com']);
 
     $response->assertRedirect();
-    expect(NewsletterSubscriber::where('email', 'fan@example.com')->count())->toBe(1);
+    expect(NewsletterSubscriber::where('email', 'fan@gmail.com')->count())->toBe(1);
     Notification::assertNothingSent();
 });
 
@@ -58,12 +58,12 @@ it('resubscribes an email that had previously unsubscribed, and notifies/emails 
     Notification::fake();
     $activeAdmin = User::factory()->create(['is_active' => true]);
     $activeAdmin->assignRole('admin');
-    NewsletterSubscriber::factory()->unsubscribed()->create(['email' => 'fan@example.com']);
+    NewsletterSubscriber::factory()->unsubscribed()->create(['email' => 'fan@gmail.com']);
 
-    $response = $this->post('/fr/newsletter', ['email' => 'fan@example.com']);
+    $response = $this->post('/fr/newsletter', ['email' => 'fan@gmail.com']);
 
     $response->assertRedirect();
-    expect(NewsletterSubscriber::where('email', 'fan@example.com')->sole()->isUnsubscribed())->toBeFalse();
+    expect(NewsletterSubscriber::where('email', 'fan@gmail.com')->sole()->isUnsubscribed())->toBeFalse();
     Notification::assertSentTo($activeAdmin, NewNewsletterSubscriberNotification::class);
     Notification::assertSentOnDemand(NewsletterSubscriptionConfirmedNotification::class);
 });
@@ -86,20 +86,20 @@ it('accepts a normal signup carrying an empty honeypot and an elapsed timestamp'
     $this->travel(5)->seconds();
 
     $response = $this->post('/fr/newsletter', [
-        'email' => 'fan@example.com',
+        'email' => 'fan@gmail.com',
         $honeypot->nameFieldName() => '',
         $honeypot->validFromFieldName() => $validFrom,
     ]);
 
     $response->assertRedirect();
-    expect(NewsletterSubscriber::where('email', 'fan@example.com')->exists())->toBeTrue();
+    expect(NewsletterSubscriber::where('email', 'fan@gmail.com')->exists())->toBeTrue();
 });
 
 it('discards a direct POST that omits the honeypot fields entirely', function () {
     refreshApplicationWithLocale('fr');
     Notification::fake();
 
-    $response = $this->post('/fr/newsletter', ['email' => 'bot@example.com']);
+    $response = $this->post('/fr/newsletter', ['email' => 'bot@gmail.com']);
 
     $response->assertOk();
     expect(NewsletterSubscriber::count())->toBe(0);
@@ -114,7 +114,7 @@ it('discards a signup whose honeypot field was filled in', function () {
     $this->travel(5)->seconds();
 
     $response = $this->post('/fr/newsletter', [
-        'email' => 'bot@example.com',
+        'email' => 'bot@gmail.com',
         $honeypot->nameFieldName() => 'i-am-a-bot',
         $honeypot->validFromFieldName() => $validFrom,
     ]);

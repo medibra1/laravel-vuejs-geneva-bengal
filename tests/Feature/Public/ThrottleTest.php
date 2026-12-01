@@ -15,7 +15,7 @@ function contactPayload(int $i): array
 {
     return [
         'name' => "Visitor {$i}",
-        'email' => "visitor{$i}@example.com",
+        'email' => "visitor{$i}@gmail.com",
         'reason' => ContactReason::Question->value,
         'message' => 'Bonjour',
     ];
@@ -53,10 +53,10 @@ it('blocks a 6th newsletter signup within the hour from the same IP', function (
     Notification::fake();
 
     foreach (range(1, 5) as $i) {
-        $this->post('/fr/newsletter', ['email' => "fan{$i}@example.com"])->assertRedirect();
+        $this->post('/fr/newsletter', ['email' => "fan{$i}@gmail.com"])->assertRedirect();
     }
 
-    $this->post('/fr/newsletter', ['email' => 'fan6@example.com'])->assertStatus(429);
+    $this->post('/fr/newsletter', ['email' => 'fan6@gmail.com'])->assertStatus(429);
 
     expect(NewsletterSubscriber::count())->toBe(5);
 });

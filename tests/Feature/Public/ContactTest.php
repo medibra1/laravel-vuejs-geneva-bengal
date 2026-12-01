@@ -27,7 +27,7 @@ it('creates a contact request and notifies active admin staff', function () {
 
     $response = $this->post('/fr/contact', [
         'name' => 'Marie Dupont',
-        'email' => 'marie@example.com',
+        'email' => 'marie@gmail.com',
         'reason' => ContactReason::Adopt->value,
         'message' => 'Je souhaite adopter un chaton.',
     ]);
@@ -46,14 +46,14 @@ it('emails the sender an acknowledgement of receipt', function () {
 
     $this->post('/fr/contact', [
         'name' => 'Marie Dupont',
-        'email' => 'marie@example.com',
+        'email' => 'marie@gmail.com',
         'reason' => ContactReason::Adopt->value,
         'message' => 'Je souhaite adopter un chaton.',
     ]);
 
     Notification::assertSentOnDemand(
         ContactRequestConfirmedNotification::class,
-        fn (ContactRequestConfirmedNotification $notification, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'marie@example.com',
+        fn (ContactRequestConfirmedNotification $notification, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'marie@gmail.com',
     );
 });
 
@@ -66,7 +66,7 @@ it('stores the contact notification in the database channel, for the bell', func
 
     $this->post('/fr/contact', [
         'name' => 'Marie Dupont',
-        'email' => 'marie@example.com',
+        'email' => 'marie@gmail.com',
         'reason' => ContactReason::Adopt->value,
         'message' => 'Je souhaite adopter un chaton.',
     ]);
@@ -91,7 +91,7 @@ it('silently discards spam submissions caught by the honeypot', function () {
 
     $response = $this->post('/fr/contact', [
         'name' => 'Bot',
-        'email' => 'bot@example.com',
+        'email' => 'bot@gmail.com',
         'reason' => ContactReason::Question->value,
         'message' => 'spam',
         $honeypot->nameFieldName() => 'i-am-a-bot',
@@ -114,7 +114,7 @@ it('accepts a normal submission carrying an empty honeypot and an elapsed timest
 
     $response = $this->post('/fr/contact', [
         'name' => 'Marie Dupont',
-        'email' => 'marie@example.com',
+        'email' => 'marie@gmail.com',
         'reason' => ContactReason::Question->value,
         'message' => 'Bonjour',
         $honeypot->nameFieldName() => '',
@@ -131,7 +131,7 @@ it('discards a direct POST that omits the honeypot fields entirely', function ()
 
     $response = $this->post('/fr/contact', [
         'name' => 'Bot',
-        'email' => 'bot@example.com',
+        'email' => 'bot@gmail.com',
         'reason' => ContactReason::Question->value,
         'message' => 'spam',
     ]);
