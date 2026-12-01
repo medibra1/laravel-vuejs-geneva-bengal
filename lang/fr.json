@@ -2,5 +2,9 @@
     "Your message has been sent.": "Votre message a bien été envoyé.",
     "This kitten has already been reserved.": "Ce chaton a déjà été réservé.",
     "Someone else is currently paying for this kitten. Please try again in a few minutes.": "Une autre personne est en train de payer pour ce chaton. Veuillez réessayer dans quelques minutes.",
-    "Subscribed.": "Inscription confirmée."
+    "Subscribed.": "Inscription confirmée.",
+    "Too many attempts. Please try again later.": "Trop de tentatives. Veuillez réessayer plus tard.",
+    "Please enter your email address.": "Veuillez saisir votre adresse e-mail.",
+    "Please enter a valid email address.": "Veuillez saisir une adresse e-mail valide.",
+    "The email address may not exceed 255 characters.": "L'adresse e-mail ne doit pas dépasser 255 caractères."
 }

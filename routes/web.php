@@ -12,6 +12,7 @@ use App\Http\Controllers\Public\NewsletterController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\Public\StripeWebhookController;
+use App\Http\Middleware\RequireHoneypotFields;
 use App\Jobs\ReconcileCheckouts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -51,12 +52,15 @@ Route::localize(function (): void {
     // the locale prefix collapses to empty — see the same doc comment.
     Route::get('/pages/{slug}', [PageController::class, 'show'])->name('pages.show');
 
+    // RequireHoneypotFields first: ProtectAgainstSpam alone lets through a
+    // direct POST that omits the honeypot fields — see that middleware.
     Route::post('/contact', [ContactController::class, 'store'])
-        ->middleware(ProtectAgainstSpam::class)
+        ->middleware(['throttle:contact', RequireHoneypotFields::class, ProtectAgainstSpam::class])
         ->name('contact.store');
 
+    // Named limiters defined in AppServiceProvider::boot().
     Route::post('/newsletter', [NewsletterController::class, 'store'])
-        ->middleware(ProtectAgainstSpam::class)
+        ->middleware(['throttle:newsletter', RequireHoneypotFields::class, ProtectAgainstSpam::class])
         ->name('newsletter.store');
     Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])
         ->name('newsletter.unsubscribe');
