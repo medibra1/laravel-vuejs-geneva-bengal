@@ -11,7 +11,7 @@ Monorepo Laravel + Inertia — un seul déploiement, pas de SPA découplée.
 - **i18n** — routing `/fr` `/en` ([niels-numbers/laravel-localizer](https://github.com/niels-numbers/laravel-localizer)), contenu traduisible ([spatie/laravel-translatable](https://github.com/spatie/laravel-translatable)), interface via [vue-i18n](https://vue-i18n.intlify.dev/)
 - **Rôles** — `admin` / `super_admin` via [spatie/laravel-permission](https://github.com/spatie/laravel-permission), audit trail via [spatie/laravel-activitylog](https://github.com/spatie/laravel-activitylog)
 - **Médias** — [spatie/laravel-medialibrary](https://github.com/spatie/laravel-medialibrary)
-- **Anti-spam** — [spatie/laravel-honeypot](https://github.com/spatie/laravel-honeypot) sur les formulaires publics (contact, infolettre, acompte)
+- **Anti-spam** — [spatie/laravel-honeypot](https://github.com/spatie/laravel-honeypot) sur les formulaires publics (contact, infolettre, acompte), limite d'envois par IP, emails vérifiés par DNS + domaines jetables bloqués ([propaganistas/laravel-disposable-email](https://github.com/Propaganistas/Laravel-Disposable-Email)), double opt-in pour l'infolettre
 - **Paiement** — PaymentIntents Stripe en capture manuelle (carte + TWINT) derrière une interface `PaymentGateway`, webhook + job de réconciliation périodique
 - **SEO** — [spatie/laravel-sitemap](https://github.com/spatie/laravel-sitemap), hreflang fr/en, rendu côté serveur (SSR) pour Inertia
 - **Tests** — [Pest](https://pestphp.com/) (backend), [Vitest](https://vitest.dev/) + Vue Test Utils (frontend)
@@ -89,7 +89,7 @@ Voir [`DEPLOY.md`](DEPLOY.md) pour la checklist complète (variables d'env, SSR,
 - [x] Module Chats — fiche chat (traductions, statut historisé, photos), CRUD admin, liste/fiche publiques
 - [x] Adoptants, portées, galeries — CRUD admin
 - [x] CMS (pages de contenu, FAQ, témoignages, réglages du site) — CRUD admin, menu public généré dynamiquement
-- [x] Formulaire de contact public + inscription infolettre (anti-spam honeypot)
+- [x] Formulaire de contact public + inscription infolettre (honeypot, limite par IP, validation DNS, domaines jetables bloqués, double opt-in infolettre)
 - [x] Gestion des comptes admin (`super_admin`) — création via lien de réinitialisation, désactivation, audit trail (`activitylog`)
 - [x] Page d'accueil publique
 - [x] Refonte admin — sidebar avec logo, navigation groupée

@@ -134,9 +134,10 @@ is the one shared way every notification-sending call site resolves
 | `StripeReconciliationIssueNotification` | `ReconcileCheckouts` hit a Stripe error | mail + database |
 | `DepositConfirmationUndeliveredNotification` | confirmation email retried past the attempt cap | mail + database |
 | `NewContactRequestNotification` | public contact form submitted | mail + database |
-| `NewNewsletterSubscriberNotification` | new/re-subscription | database only — too frequent/low-stakes to email every admin |
+| `NewNewsletterSubscriberNotification` | subscriber **confirmed** the double opt-in link (not the bare signup) | mail + database |
 | `ContactRequestConfirmedNotification` | to the visitor, confirming receipt | mail only, client's locale |
-| `NewsletterSubscriptionConfirmedNotification` | to the subscriber, with the one-click unsubscribe link | mail only, client's locale |
+| `NewsletterConfirmationRequestNotification` | to the person signing up, with the signed double opt-in link (7 days) | mail only, client's locale |
+| `NewsletterSubscriptionConfirmedNotification` | to the subscriber once confirmed, with the one-click unsubscribe link | mail only, client's locale |
 
 Routes for `admin/notifications/{notification}/read` and
 `admin/notifications/read-all` live inside `routes/admin.php`'s

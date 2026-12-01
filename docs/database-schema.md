@@ -92,6 +92,8 @@ for a real bug this caused once).
 ### `newsletter_subscribers`
 `email` (unique), `unsubscribe_token` (string(64), nullable, unique —
 backfilled for pre-existing rows when this column was added),
+`confirmed_at` (timestamp, nullable — double opt-in; rows that existed
+before it was added were backfilled with their `created_at`),
 `unsubscribed_at` (timestamp, nullable).
 
 ## Payment tables
