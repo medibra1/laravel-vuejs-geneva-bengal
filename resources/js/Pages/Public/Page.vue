@@ -9,6 +9,7 @@ import SectionHeading from '@/Components/SectionHeading.vue';
 import SocialLinks from '@/Components/SocialLinks.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
+import LegalPageNotice from '@/Components/LegalPageNotice.vue';
 import Select from 'primevue/select';
 import type { PageProps } from '@/types';
 
@@ -220,6 +221,7 @@ function submitContact(): void {
                         <InputError :message="contactForm.errors.message" />
                     </div>
 
+                    <LegalPageNotice slug="politique-de-confidentialite" text-key="legal.privacy_notice" link-key="legal.privacy_link" />
                     <button type="submit" class="btn-outline-brand" :disabled="contactForm.processing">{{ $t('contact.submit') }}</button>
                     <p v-if="contactForm.recentlySuccessful" class="text-brand-green-contrast text-sm">
                         {{ $t('contact.success') }}
