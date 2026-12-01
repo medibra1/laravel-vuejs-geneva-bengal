@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PageMenuGroup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePageRequest;
 use App\Http\Requests\Admin\UpdatePageRequest;
@@ -18,12 +19,15 @@ class PageController extends Controller
 
         return Inertia::render('Admin/Pages/Index', [
             'pages' => $pages,
+            'menuGroups' => PageMenuGroup::options(),
         ]);
     }
 
     public function create(): Response
     {
-        return Inertia::render('Admin/Pages/Form');
+        return Inertia::render('Admin/Pages/Form', [
+            'menuGroups' => PageMenuGroup::options(),
+        ]);
     }
 
     public function store(StorePageRequest $request): RedirectResponse
@@ -37,6 +41,7 @@ class PageController extends Controller
     {
         return Inertia::render('Admin/Pages/Form', [
             'page' => $this->transform($page),
+            'menuGroups' => PageMenuGroup::options(),
         ]);
     }
 

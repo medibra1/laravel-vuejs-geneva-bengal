@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\PageMenuGroup;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Mews\Purifier\Facades\Purifier;
 
 class UpdatePageRequest extends FormRequest
@@ -23,7 +25,7 @@ class UpdatePageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'menu_group' => ['nullable', 'string', 'max:255'],
+            'menu_group' => ['nullable', Rule::enum(PageMenuGroup::class)],
             'order' => ['nullable', 'integer', 'min:0'],
             'title.fr' => ['required', 'string', 'max:255'],
             'title.en' => ['required', 'string', 'max:255'],
