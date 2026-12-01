@@ -5,8 +5,11 @@ namespace App\Providers;
 use App\Models\User;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\StripeGateway;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use NielsNumbers\LaravelLocalizer\Facades\Localizer;
@@ -69,5 +72,13 @@ class AppServiceProvider extends ServiceProvider
         // shape comes from LengthAwarePaginator::toArray() natively, not
         // from this wrapping mechanism.
         JsonResource::withoutWrapping();
+
+        // Public forms, per IP. A real visitor sends one contact message
+        // (maybe a correction right after); 3/hour leaves room for that while
+        // capping a bot that slips past the honeypot. Newsletter is a single
+        // field that a household sharing an IP may fill a few times, so a
+        // little looser. Both are well above any legitimate use.
+        RateLimiter::for('contact', fn (Request $request) => Limit::perHour(3)->by($request->ip()));
+        RateLimiter::for('newsletter', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
     }
 }

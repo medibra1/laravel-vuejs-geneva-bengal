@@ -4,6 +4,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use NielsNumbers\LaravelLocalizer\Middleware\RedirectLocale;
@@ -52,4 +53,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // A raw 429 page in an Inertia form submit opens Inertia's error
+        // modal with Laravel's HTML error page. Send the visitor back
+        // instead: the flash error shows as a toast (FlashToast.vue), and
+        // the validation error makes useForm treat it as a failure (no
+        // reset, no "subscribed" message). Non-Inertia requests keep the
+        // plain 429.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if (! $request->header('X-Inertia')) {
+                return null;
+            }
+
+            $message = __('Too many attempts. Please try again later.');
+
+            return back()->withErrors(['throttle' => $message])->with('error', $message);
+        });
     })->create();

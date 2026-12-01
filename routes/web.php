@@ -55,11 +55,12 @@ Route::localize(function (): void {
     // RequireHoneypotFields first: ProtectAgainstSpam alone lets through a
     // direct POST that omits the honeypot fields — see that middleware.
     Route::post('/contact', [ContactController::class, 'store'])
-        ->middleware([RequireHoneypotFields::class, ProtectAgainstSpam::class])
+        ->middleware(['throttle:contact', RequireHoneypotFields::class, ProtectAgainstSpam::class])
         ->name('contact.store');
 
+    // Named limiters defined in AppServiceProvider::boot().
     Route::post('/newsletter', [NewsletterController::class, 'store'])
-        ->middleware([RequireHoneypotFields::class, ProtectAgainstSpam::class])
+        ->middleware(['throttle:newsletter', RequireHoneypotFields::class, ProtectAgainstSpam::class])
         ->name('newsletter.store');
     Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])
         ->name('newsletter.unsubscribe');
