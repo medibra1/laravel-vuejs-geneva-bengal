@@ -101,3 +101,42 @@ it('silently discards spam submissions caught by the honeypot', function () {
     $response->assertOk();
     expect(ContactRequest::count())->toBe(0);
 });
+
+it('accepts a normal submission carrying an empty honeypot and an elapsed timestamp', function () {
+    refreshApplicationWithLocale('fr');
+    Notification::fake();
+
+    $honeypot = app(Honeypot::class);
+    $validFrom = $honeypot->encryptedValidFrom();
+    // encryptedValidFrom() is "now + amount_of_seconds" — a real visitor
+    // takes longer than that to fill the form.
+    $this->travel(5)->seconds();
+
+    $response = $this->post('/fr/contact', [
+        'name' => 'Marie Dupont',
+        'email' => 'marie@example.com',
+        'reason' => ContactReason::Question->value,
+        'message' => 'Bonjour',
+        $honeypot->nameFieldName() => '',
+        $honeypot->validFromFieldName() => $validFrom,
+    ]);
+
+    $response->assertRedirect();
+    expect(ContactRequest::count())->toBe(1);
+});
+
+it('discards a direct POST that omits the honeypot fields entirely', function () {
+    refreshApplicationWithLocale('fr');
+    Notification::fake();
+
+    $response = $this->post('/fr/contact', [
+        'name' => 'Bot',
+        'email' => 'bot@example.com',
+        'reason' => ContactReason::Question->value,
+        'message' => 'spam',
+    ]);
+
+    $response->assertOk();
+    expect(ContactRequest::count())->toBe(0);
+    Notification::assertNothingSent();
+});

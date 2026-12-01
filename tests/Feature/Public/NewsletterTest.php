@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Notifications\NewNewsletterSubscriberNotification;
 use App\Notifications\NewsletterSubscriptionConfirmedNotification;
 use Illuminate\Support\Facades\Notification;
+use Spatie\Honeypot\Honeypot;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -74,6 +75,52 @@ it('validates the email field', function () {
     $response = $this->post('/fr/newsletter', ['email' => 'not-an-email']);
 
     $response->assertSessionHasErrors('email');
+});
+
+it('accepts a normal signup carrying an empty honeypot and an elapsed timestamp', function () {
+    refreshApplicationWithLocale('fr');
+    Notification::fake();
+
+    $honeypot = app(Honeypot::class);
+    $validFrom = $honeypot->encryptedValidFrom();
+    $this->travel(5)->seconds();
+
+    $response = $this->post('/fr/newsletter', [
+        'email' => 'fan@example.com',
+        $honeypot->nameFieldName() => '',
+        $honeypot->validFromFieldName() => $validFrom,
+    ]);
+
+    $response->assertRedirect();
+    expect(NewsletterSubscriber::where('email', 'fan@example.com')->exists())->toBeTrue();
+});
+
+it('discards a direct POST that omits the honeypot fields entirely', function () {
+    refreshApplicationWithLocale('fr');
+    Notification::fake();
+
+    $response = $this->post('/fr/newsletter', ['email' => 'bot@example.com']);
+
+    $response->assertOk();
+    expect(NewsletterSubscriber::count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+it('discards a signup whose honeypot field was filled in', function () {
+    refreshApplicationWithLocale('fr');
+
+    $honeypot = app(Honeypot::class);
+    $validFrom = $honeypot->encryptedValidFrom();
+    $this->travel(5)->seconds();
+
+    $response = $this->post('/fr/newsletter', [
+        'email' => 'bot@example.com',
+        $honeypot->nameFieldName() => 'i-am-a-bot',
+        $honeypot->validFromFieldName() => $validFrom,
+    ]);
+
+    $response->assertOk();
+    expect(NewsletterSubscriber::count())->toBe(0);
 });
 
 it('unsubscribes a subscriber via their token link', function () {

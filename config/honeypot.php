@@ -20,8 +20,12 @@ return [
      * When this is activated there will be a random string added
      * to the name_field_name. This improves the
      * protection against bots.
+     *
+     * Off here: the Vue forms get the field name from the shared Inertia
+     * prop, and App\Http\Middleware\RequireHoneypotFields checks for the
+     * exact `name_field_name` — a stable name keeps both sides in sync.
      */
-    'randomize_name_field_name' => env('HONEYPOT_RANDOMIZE', true),
+    'randomize_name_field_name' => env('HONEYPOT_RANDOMIZE', false),
 
     /*
      * When this is activated, requests will be checked if
