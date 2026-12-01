@@ -71,7 +71,7 @@
         "home_body": "Notre infolettre est la meilleure façon d'être informé dès qu'il y a de nouveaux chatons disponibles sur notre site Web.",
         "email_placeholder": "E-mail",
         "submit": "S'inscrire",
-        "success": "Merci de votre inscription !",
+        "success": "Merci ! Vérifiez votre boîte mail pour confirmer votre inscription.",
         "error": "Une erreur est survenue. Vérifiez votre adresse e-mail et réessayez."
     },
     "catsList": {
@@ -168,6 +168,14 @@
         "found_body": "Vous ne recevrez plus nos e-mails. Vous pouvez vous réinscrire à tout moment depuis le bas de n'importe quelle page du site.",
         "invalid_heading": "Lien invalide",
         "invalid_body": "Ce lien de désabonnement n'est plus valide, peut-être parce que vous êtes déjà désabonné.",
+        "back_link": "Retour à l'accueil"
+    },
+    "newsletterConfirmed": {
+        "meta_title": "Confirmation d'inscription — Geneva Bengal",
+        "confirmed_heading": "Inscription confirmée",
+        "confirmed_body": "Merci ! Vous êtes maintenant inscrit(e) à notre newsletter. Vous pourrez vous désabonner à tout moment depuis le lien présent dans chacun de nos e-mails.",
+        "invalid_heading": "Lien invalide ou expiré",
+        "invalid_body": "Ce lien de confirmation n'est plus valide. Vous pouvez vous réinscrire depuis le bas de n'importe quelle page du site : un nouveau lien vous sera envoyé.",
         "back_link": "Retour à l'accueil"
     },
     "faq": {

@@ -177,6 +177,7 @@ export interface ContactRequest {
 export interface NewsletterSubscriber {
     id: number;
     email: string;
+    confirmed_at: string | null;
     unsubscribed_at: string | null;
     created_at: string;
 }

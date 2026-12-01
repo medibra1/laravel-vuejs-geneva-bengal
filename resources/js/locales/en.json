@@ -71,7 +71,7 @@
         "home_body": "Our newsletter is the best way to be informed as soon as new kittens are available on our website.",
         "email_placeholder": "Email",
         "submit": "Subscribe",
-        "success": "Thank you for subscribing!",
+        "success": "Thank you! Please check your inbox to confirm your subscription.",
         "error": "Something went wrong. Please check your email address and try again."
     },
     "catsList": {
@@ -168,6 +168,14 @@
         "found_body": "You will no longer receive our emails. You can resubscribe at any time from the bottom of any page on the site.",
         "invalid_heading": "Invalid link",
         "invalid_body": "This unsubscribe link is no longer valid, perhaps because you are already unsubscribed.",
+        "back_link": "Back to home"
+    },
+    "newsletterConfirmed": {
+        "meta_title": "Subscription confirmation — Geneva Bengal",
+        "confirmed_heading": "Subscription confirmed",
+        "confirmed_body": "Thank you! You're now subscribed to our newsletter. You can unsubscribe at any time using the link in each of our emails.",
+        "invalid_heading": "Invalid or expired link",
+        "invalid_body": "This confirmation link is no longer valid. You can sign up again from the bottom of any page on the site: a new link will be sent to you.",
         "back_link": "Back to home"
     },
     "faq": {
