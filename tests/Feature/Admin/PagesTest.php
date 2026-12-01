@@ -137,8 +137,9 @@ it('passes the available menu groups to the page form', function () {
     $this->actingAs($admin)->get(route('admin.pages.create'))
         ->assertInertia(fn ($page) => $page
             ->component('Admin/Pages/Form')
-            ->has('menuGroups', 2)
+            ->has('menuGroups', 3)
             ->where('menuGroups.0.value', 'race_info')
             ->where('menuGroups.1.value', 'adoption')
+            ->where('menuGroups.2.value', 'legal')
         );
 });
