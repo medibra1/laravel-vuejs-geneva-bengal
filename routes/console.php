@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\ReconcileCheckouts;
+use App\Models\NewsletterSubscriber;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -31,3 +32,8 @@ Schedule::command('activitylog:clean --force')->monthly();
 // hosting where this weekly slot isn't guaranteed to be hit (see
 // routes/web.php).
 Schedule::command('disposable:update')->weekly();
+
+// Deletes newsletter signups never confirmed through the double opt-in
+// link after NewsletterSubscriber::PENDING_RETENTION_DAYS — see
+// NewsletterSubscriber::prunable(). Also triggered from /cron/run.
+Schedule::command('model:prune', ['--model' => [NewsletterSubscriber::class]])->daily();

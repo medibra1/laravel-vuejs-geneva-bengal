@@ -14,6 +14,7 @@ use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\Public\StripeWebhookController;
 use App\Http\Middleware\RequireHoneypotFields;
 use App\Jobs\ReconcileCheckouts;
+use App\Models\NewsletterSubscriber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -62,6 +63,12 @@ Route::localize(function (): void {
     Route::post('/newsletter', [NewsletterController::class, 'store'])
         ->middleware(['throttle:newsletter', RequireHoneypotFields::class, ProtectAgainstSpam::class])
         ->name('newsletter.store');
+    // Signed link from the double opt-in email. The signature is checked
+    // in the controller (not the `signed` middleware) so an expired link
+    // renders a friendly page instead of a bare 403.
+    Route::get('/newsletter/confirm/{subscriber}', [NewsletterController::class, 'confirm'])
+        ->whereNumber('subscriber')
+        ->name('newsletter.confirm');
     Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])
         ->name('newsletter.unsubscribe');
 
@@ -150,6 +157,12 @@ Route::get('/cron/run', function (Request $request) {
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    // Daily: drops newsletter signups never confirmed through the double
+    // opt-in link (see NewsletterSubscriber::prunable()).
+    if (Cache::add('newsletter-prune-last-run', now(), now()->addDay())) {
+        Artisan::call('model:prune', ['--model' => [NewsletterSubscriber::class]]);
     }
 
     return response('OK', 200);

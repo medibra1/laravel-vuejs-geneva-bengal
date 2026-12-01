@@ -21,8 +21,17 @@ class NewsletterSubscriberFactory extends Factory
         return [
             'email' => fake()->unique()->safeEmail(),
             'unsubscribe_token' => Str::random(48),
+            'confirmed_at' => now(),
             'unsubscribed_at' => null,
         ];
+    }
+
+    /**
+     * Signed up but never clicked the double opt-in link.
+     */
+    public function pending(): static
+    {
+        return $this->state(fn (): array => ['confirmed_at' => null]);
     }
 
     public function unsubscribed(): static

@@ -3,43 +3,50 @@
 use App\Models\NewsletterSubscriber;
 use App\Models\User;
 use App\Notifications\NewNewsletterSubscriberNotification;
+use App\Notifications\NewsletterConfirmationRequestNotification;
 use App\Notifications\NewsletterSubscriptionConfirmedNotification;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Honeypot\Honeypot;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
-    // store() notifies active staff on a new/re- subscription — see
-    // NotifiesStaff — which looks these roles up even on the idempotent
-    // test below that never reaches that branch.
+    // confirm() notifies active staff — see NotifiesStaff — which looks
+    // these roles up.
     Role::findOrCreate('admin');
     Role::findOrCreate('super_admin');
 });
 
-it('subscribes an email, notifies staff by mail and bell, and emails a confirmation with the unsubscribe link', function () {
+function newsletterAdmin(): User
+{
+    $admin = User::factory()->create(['is_active' => true]);
+    $admin->assignRole('admin');
+
+    return $admin;
+}
+
+it('records a signup as pending and only emails a confirmation link (double opt-in)', function () {
     refreshApplicationWithLocale('fr');
     config(['honeypot.enabled' => false]);
     Notification::fake();
-    $activeAdmin = User::factory()->create(['is_active' => true]);
-    $activeAdmin->assignRole('admin');
+    $admin = newsletterAdmin();
 
     $response = $this->post('/fr/newsletter', ['email' => 'fan@gmail.com']);
 
-    $response->assertRedirect();
+    $response->assertRedirect()->assertSessionHas('success', 'Merci ! Vérifiez votre boîte mail pour confirmer votre inscription.');
     $subscriber = NewsletterSubscriber::where('email', 'fan@gmail.com')->sole();
+    expect($subscriber->isConfirmed())->toBeFalse();
     expect($subscriber->unsubscribe_token)->not->toBeNull();
-    expect($subscriber->isUnsubscribed())->toBeFalse();
-    Notification::assertSentTo($activeAdmin, NewNewsletterSubscriberNotification::class, function ($notification) {
-        return in_array('mail', $notification->via($notification), true)
-            && in_array('database', $notification->via($notification), true);
-    });
     Notification::assertSentOnDemand(
-        NewsletterSubscriptionConfirmedNotification::class,
-        fn (NewsletterSubscriptionConfirmedNotification $notification, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'fan@gmail.com',
+        NewsletterConfirmationRequestNotification::class,
+        fn ($notification, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'fan@gmail.com'
+            && $notification->locale === 'fr',
     );
+    // Nothing else until the link is clicked.
+    Notification::assertNotSentTo($admin, NewNewsletterSubscriberNotification::class);
+    Notification::assertSentOnDemandTimes(NewsletterSubscriptionConfirmedNotification::class, 0);
 });
 
-it('is idempotent for an email that already subscribed, and does not notify or email again', function () {
+it('does nothing for an address that is already confirmed and active', function () {
     refreshApplicationWithLocale('fr');
     config(['honeypot.enabled' => false]);
     Notification::fake();
@@ -47,25 +54,108 @@ it('is idempotent for an email that already subscribed, and does not notify or e
 
     $response = $this->post('/fr/newsletter', ['email' => 'fan@gmail.com']);
 
-    $response->assertRedirect();
+    // Same message as a new signup, so the form can't reveal who subscribed.
+    $response->assertRedirect()->assertSessionHas('success', 'Merci ! Vérifiez votre boîte mail pour confirmer votre inscription.');
     expect(NewsletterSubscriber::where('email', 'fan@gmail.com')->count())->toBe(1);
     Notification::assertNothingSent();
 });
 
-it('resubscribes an email that had previously unsubscribed, and notifies/emails again', function () {
+it('sends a fresh confirmation link to an address still pending', function () {
     refreshApplicationWithLocale('fr');
     config(['honeypot.enabled' => false]);
     Notification::fake();
-    $activeAdmin = User::factory()->create(['is_active' => true]);
-    $activeAdmin->assignRole('admin');
+    NewsletterSubscriber::factory()->pending()->create(['email' => 'fan@gmail.com']);
+
+    $this->post('/fr/newsletter', ['email' => 'fan@gmail.com'])->assertRedirect();
+
+    expect(NewsletterSubscriber::where('email', 'fan@gmail.com')->count())->toBe(1);
+    Notification::assertSentOnDemand(NewsletterConfirmationRequestNotification::class);
+});
+
+it('makes someone who had unsubscribed confirm again before being resubscribed', function () {
+    refreshApplicationWithLocale('fr');
+    config(['honeypot.enabled' => false]);
+    Notification::fake();
+    $admin = newsletterAdmin();
     NewsletterSubscriber::factory()->unsubscribed()->create(['email' => 'fan@gmail.com']);
 
-    $response = $this->post('/fr/newsletter', ['email' => 'fan@gmail.com']);
+    $this->post('/fr/newsletter', ['email' => 'fan@gmail.com'])->assertRedirect();
 
-    $response->assertRedirect();
-    expect(NewsletterSubscriber::where('email', 'fan@gmail.com')->sole()->isUnsubscribed())->toBeFalse();
-    Notification::assertSentTo($activeAdmin, NewNewsletterSubscriberNotification::class);
-    Notification::assertSentOnDemand(NewsletterSubscriptionConfirmedNotification::class);
+    $subscriber = NewsletterSubscriber::where('email', 'fan@gmail.com')->sole();
+    expect($subscriber->isUnsubscribed())->toBeFalse();
+    expect($subscriber->isConfirmed())->toBeFalse();
+    Notification::assertSentOnDemand(NewsletterConfirmationRequestNotification::class);
+    Notification::assertNotSentTo($admin, NewNewsletterSubscriberNotification::class);
+});
+
+it('confirms through the emailed link, then notifies staff and sends the welcome email', function () {
+    refreshApplicationWithLocale('fr');
+    config(['honeypot.enabled' => false]);
+    Notification::fake();
+    $admin = newsletterAdmin();
+
+    $this->post('/fr/newsletter', ['email' => 'fan@gmail.com']);
+    $url = null;
+    Notification::assertSentOnDemand(NewsletterConfirmationRequestNotification::class, function ($notification) use (&$url) {
+        $url = $notification->confirmationUrl();
+
+        return true;
+    });
+    expect($url)->toContain('/fr/newsletter/confirm/');
+
+    $this->get($url)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Public/NewsletterConfirmed')->where('status', 'confirmed'));
+
+    expect(NewsletterSubscriber::where('email', 'fan@gmail.com')->sole()->isConfirmed())->toBeTrue();
+    Notification::assertSentTo($admin, NewNewsletterSubscriberNotification::class);
+    Notification::assertSentOnDemand(
+        NewsletterSubscriptionConfirmedNotification::class,
+        fn ($notification, array $channels, object $notifiable) => $notifiable->routes['mail'] === 'fan@gmail.com',
+    );
+});
+
+it('does not notify twice when the confirmation link is opened again', function () {
+    refreshApplicationWithLocale('fr');
+    Notification::fake();
+    $admin = newsletterAdmin();
+    $subscriber = NewsletterSubscriber::factory()->pending()->create();
+    $url = (new NewsletterConfirmationRequestNotification($subscriber))->confirmationUrl();
+
+    $this->get($url)->assertOk();
+    $this->get($url)->assertOk()->assertInertia(fn ($page) => $page->where('status', 'confirmed'));
+
+    Notification::assertSentToTimes($admin, NewNewsletterSubscriberNotification::class, 1);
+    Notification::assertSentOnDemandTimes(NewsletterSubscriptionConfirmedNotification::class, 1);
+});
+
+it('rejects an expired or tampered confirmation link without confirming', function () {
+    refreshApplicationWithLocale('fr');
+    Notification::fake();
+    $subscriber = NewsletterSubscriber::factory()->pending()->create();
+    $url = (new NewsletterConfirmationRequestNotification($subscriber))->confirmationUrl();
+
+    $this->get($url.'x')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Public/NewsletterConfirmed')->where('status', 'invalid'));
+
+    $this->travel(NewsletterConfirmationRequestNotification::LINK_VALID_DAYS + 1)->days();
+    $this->get($url)->assertInertia(fn ($page) => $page->where('status', 'invalid'));
+
+    expect($subscriber->fresh()->isConfirmed())->toBeFalse();
+    Notification::assertNothingSent();
+});
+
+it('prunes signups never confirmed after the retention period, and only those', function () {
+    $oldPending = NewsletterSubscriber::factory()->pending()->create(['created_at' => now()->subDays(NewsletterSubscriber::PENDING_RETENTION_DAYS + 1)]);
+    $recentPending = NewsletterSubscriber::factory()->pending()->create(['created_at' => now()->subDays(2)]);
+    $oldConfirmed = NewsletterSubscriber::factory()->create(['created_at' => now()->subYear()]);
+
+    $this->artisan('model:prune', ['--model' => [NewsletterSubscriber::class]])->assertSuccessful();
+
+    expect(NewsletterSubscriber::find($oldPending->id))->toBeNull();
+    expect(NewsletterSubscriber::find($recentPending->id))->not->toBeNull();
+    expect(NewsletterSubscriber::find($oldConfirmed->id))->not->toBeNull();
 });
 
 it('validates the email field', function () {

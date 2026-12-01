@@ -8,6 +8,14 @@ return [
         'line_reminder' => 'Here is a reminder of your message:',
     ],
 
+    'newsletter_confirm_request' => [
+        'subject' => 'Please confirm your newsletter subscription — Geneva Bengal',
+        'greeting' => 'Hello,',
+        'line_confirm' => 'Thank you for your interest in the Geneva Bengal newsletter. Click the button below to confirm your subscription.',
+        'action_confirm' => 'Confirm my subscription',
+        'line_ignore' => "This link is valid for :days days. If you didn't request this, simply ignore this email: you won't be subscribed.",
+    ],
+
     'newsletter_confirmed' => [
         'subject' => 'Newsletter subscription confirmed — Geneva Bengal',
         'greeting' => 'Hello,',
