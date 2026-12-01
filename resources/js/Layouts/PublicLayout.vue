@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useLegalPages } from '@/Composables/useLegalPages';
 import type { PageProps } from '@/types';
 import SocialLinks from '@/Components/SocialLinks.vue';
 import ScrollToTop from '@/Components/ScrollToTop.vue';
@@ -31,6 +32,7 @@ const email = computed(() => page.props.email);
 
 const raceInfoPages = computed(() => menuPages.value.filter((p) => p.menu_group === 'race_info'));
 const adoptionPages = computed(() => menuPages.value.filter((p) => p.menu_group === 'adoption'));
+const { legalPages } = useLegalPages();
 
 function switchLocaleHref(locale: string): string {
     if (alternateUrls.value[locale]) {
@@ -357,9 +359,14 @@ watch(
                     </div>
                 </div>
 
-                <p class="mt-12 border-t border-white/90 pt-6 text-center text-sm">
-                    © {{ new Date().getFullYear() }} Geneva Bengal — {{ $t('footer.rights_reserved') }}
-                </p>
+                <div class="mt-12 border-t border-white/90 pt-6 text-center text-sm">
+                    <ul v-if="legalPages.length" class="mb-3 flex flex-wrap justify-center gap-x-6 gap-y-2">
+                        <li v-for="item in legalPages" :key="item.id">
+                            <Link :href="route('pages.show', item.slug)" class="hover:text-brand-green">{{ item.title }}</Link>
+                        </li>
+                    </ul>
+                    <p>© {{ new Date().getFullYear() }} Geneva Bengal — {{ $t('footer.rights_reserved') }}</p>
+                </div>
             </div>
         </footer>
 

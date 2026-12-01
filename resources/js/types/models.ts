@@ -113,7 +113,7 @@ export interface CmsPage {
     is_published: boolean;
 }
 
-export type PageMenuGroup = 'race_info' | 'adoption';
+export type PageMenuGroup = 'race_info' | 'adoption' | 'legal';
 
 export interface PageMenuGroupOption {
     value: PageMenuGroup;
@@ -123,7 +123,7 @@ export interface PageMenuGroupOption {
 export interface MenuPage {
     id: number;
     slug: string;
-    menu_group: string;
+    menu_group: PageMenuGroup;
     order: number;
     title: string;
 }

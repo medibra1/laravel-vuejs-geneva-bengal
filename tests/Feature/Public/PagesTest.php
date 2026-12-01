@@ -80,3 +80,16 @@ it('404s on an unpublished page', function () {
 
     $response->assertNotFound();
 });
+
+it('shares published legal pages for the footer and hides drafts', function () {
+    refreshApplicationWithLocale('fr');
+    Page::factory()->create(['slug' => 'contact', 'is_published' => true]);
+    Page::factory()->create(['slug' => 'mentions-legales', 'menu_group' => 'legal', 'is_published' => true]);
+    Page::factory()->create(['slug' => 'conditions-de-reservation', 'menu_group' => 'legal', 'is_published' => false]);
+
+    $this->get('/fr/contact')->assertInertia(fn ($page) => $page
+        ->where('menuPages', fn ($pages) => collect($pages)->pluck('slug')->all() === ['mentions-legales'])
+    );
+
+    $this->get('/fr/pages/conditions-de-reservation')->assertNotFound();
+});

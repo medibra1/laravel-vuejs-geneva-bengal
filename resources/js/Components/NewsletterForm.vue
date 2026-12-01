@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm, usePage } from '@inertiajs/vue3';
 import type { PageProps } from '@/types';
+import LegalPageNotice from '@/Components/LegalPageNotice.vue';
 
 const page = usePage<PageProps>();
 const honeypot = page.props.honeypot;
@@ -58,4 +59,10 @@ function submit(): void {
     <p v-else-if="form.recentlySuccessful" class="mt-2 text-sm text-emerald-700">
         {{ $t('newsletter.success') }}
     </p>
+    <LegalPageNotice
+        class="mt-2"
+        slug="politique-de-confidentialite"
+        text-key="legal.privacy_notice"
+        link-key="legal.privacy_link"
+    />
 </template>

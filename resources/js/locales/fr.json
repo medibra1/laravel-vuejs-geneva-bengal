@@ -242,5 +242,11 @@
     },
     "scrollTop": {
         "aria_label": "Retour en haut de la page"
+    },
+    "legal": {
+        "privacy_notice": "Vos données sont traitées conformément à notre {link}.",
+        "privacy_link": "politique de confidentialité",
+        "reservation_notice": "En réservant, vous acceptez nos {link}.",
+        "reservation_link": "conditions de réservation"
     }
 }

@@ -74,6 +74,34 @@ it('is idempotent — safe to run more than once without duplicating content', f
     $this->seed(ContentPagesSeeder::class);
     $this->seed(ContentPagesSeeder::class);
 
-    expect(Page::count())->toBe(11); // a-propos + contact + 5 race_info + 4 adoption
+    expect(Page::count())->toBe(14); // a-propos + contact + 5 race_info + 4 adoption + 3 legal
     expect(FaqItem::count())->toBe(4);
+});
+
+it('seeds the legal pages as unpublished drafts in the footer group', function () {
+    $this->seed(ContentPagesSeeder::class);
+
+    $legal = Page::where('menu_group', 'legal')->orderBy('order')->get();
+
+    expect($legal->pluck('slug')->all())->toBe([
+        'mentions-legales',
+        'politique-de-confidentialite',
+        'conditions-de-reservation',
+    ]);
+    // They carry "[À COMPLÉTER …]" placeholders only the client can fill
+    // in — they must never go live straight from a deploy.
+    $legal->each(fn (Page $page) => expect($page->is_published)->toBeFalse());
+});
+
+it('never republishes or overwrites a legal page the admin already edited', function () {
+    $this->seed(ContentPagesSeeder::class);
+    $page = Page::where('slug', 'mentions-legales')->first();
+    $page->update(['is_published' => true, 'body' => ['fr' => '<p>Final</p>', 'en' => '<p>Final</p>']]);
+
+    $this->seed(ContentPagesSeeder::class);
+
+    $page->refresh();
+    expect($page->is_published)->toBeTrue();
+    expect($page->getTranslation('body', 'fr'))->toBe('<p>Final</p>');
+    expect(Page::where('menu_group', 'legal')->count())->toBe(3);
 });

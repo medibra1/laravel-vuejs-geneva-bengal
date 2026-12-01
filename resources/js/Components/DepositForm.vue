@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
 import type { PageProps } from '@/types';
+import LegalPageNotice from '@/Components/LegalPageNotice.vue';
 
 const props = defineProps<{
     catId?: number;
@@ -72,6 +73,9 @@ function submit(): void {
                  point, only confirm-intent's own re-check (surfaced on
                  Public/DepositPay.vue) can ever hit that race. -->
             <p v-if="form.errors.cat_id" class="text-sm text-red-600">{{ $t('deposit.cat_unavailable_error') }}</p>
+
+            <LegalPageNotice slug="conditions-de-reservation" text-key="legal.reservation_notice" link-key="legal.reservation_link" />
+            <LegalPageNotice slug="politique-de-confidentialite" text-key="legal.privacy_notice" link-key="legal.privacy_link" />
 
             <div>
                 <label for="deposit-name" class="block text-sm font-medium text-neutral-700">{{ $t('deposit.label_full_name') }}</label>
