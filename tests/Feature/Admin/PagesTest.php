@@ -2,6 +2,8 @@
 
 use App\Models\Page;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -142,4 +144,98 @@ it('passes the available menu groups to the page form', function () {
             ->where('menuGroups.1.value', 'adoption')
             ->where('menuGroups.2.value', 'legal')
         );
+});
+
+it('stores the intro and a cover image on create', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'intro' => ['fr' => 'Accroche', 'en' => 'Lead'],
+        'is_published' => true,
+        'cover' => UploadedFile::fake()->image('cover.jpg', 1600, 900),
+    ])->assertRedirect(route('admin.pages.index'));
+
+    $page = Page::first();
+    expect($page->getTranslation('intro', 'en'))->toBe('Lead');
+    expect($page->getFirstMedia('cover'))->not->toBeNull();
+    expect($page->coverImage())->toHaveKeys(['image_url', 'image_lg_url']);
+});
+
+it('removes the cover when asked and no new file is sent', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+    $page = Page::factory()->create();
+    $page->addMedia(UploadedFile::fake()->image('cover.jpg'))->toMediaCollection('cover');
+
+    $this->actingAs($admin)->put(route('admin.pages.update', $page), [
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'is_published' => true,
+        'remove_cover' => true,
+    ])->assertRedirect(route('admin.pages.index'));
+
+    expect($page->fresh()->getFirstMedia('cover'))->toBeNull();
+});
+
+it('rejects a cover that is not an image', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'cover' => UploadedFile::fake()->create('cover.pdf', 10, 'application/pdf'),
+    ])->assertSessionHasErrors('cover');
+
+    expect(Page::count())->toBe(0);
+});
+
+it('keeps youtube embeds, alignment and button links but drops other iframes', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'body' => [
+            'fr' => '<p style="text-align: center; color: red">Centré</p>'
+                .'<a href="https://genevabengals.ch" class="cms-button evil">Voir</a>'
+                .'<iframe src="https://www.youtube-nocookie.com/embed/abc123"></iframe>'
+                .'<iframe src="https://evil.example/embed/x"></iframe>',
+            'en' => '',
+        ],
+    ]);
+
+    $body = Page::first()->getTranslation('body', 'fr');
+    expect($body)
+        ->toContain('text-align:center')
+        ->not->toContain('color')
+        ->toContain('class="cms-button"')
+        ->toContain('youtube-nocookie.com/embed/abc123')
+        ->not->toContain('evil.example');
+});
+
+it('lets an admin preview an unpublished page in either language', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+    $page = Page::factory()->create([
+        'is_published' => false,
+        'title' => ['fr' => 'Brouillon', 'en' => 'Draft'],
+    ]);
+
+    $this->actingAs($admin)->get(route('admin.pages.preview', ['page' => $page, 'locale' => 'en']))
+        ->assertOk()
+        ->assertInertia(fn ($inertia) => $inertia
+            ->component('Public/Page')
+            ->where('page.title', 'Draft')
+            ->where('locale', 'en')
+            ->where('preview.is_published', false)
+        );
+});
+
+it('does not let guests preview a page', function () {
+    $page = Page::factory()->create(['is_published' => false]);
+
+    $this->get(route('admin.pages.preview', $page))->assertRedirect(route('login'));
 });

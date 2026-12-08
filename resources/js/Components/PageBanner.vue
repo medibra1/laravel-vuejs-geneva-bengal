@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useImageSlider } from '@/Composables/useImageSlider';
-import type { Gallery } from '@/types/models';
+import type { BannerImage } from '@/types/models';
 
 const props = withDefaults(
     defineProps<{
@@ -15,7 +15,7 @@ const props = withDefaults(
          * it globally via HandleInertiaRequests would run the query on
          * every request, admin included.
          */
-        slides: Gallery[];
+        slides: BannerImage[];
     }>(),
     {
         subtitle: undefined,
@@ -28,7 +28,7 @@ const { currentSlide } = useImageSlider(() => props.slides.length);
 // This banner is never the page's LCP element (it's a secondary strip,
 // the page heading/body text above the fold usually wins that), so no
 // fetchpriority override — plain eager/lazy per slide is enough.
-function srcsetFor(slide: Gallery): string | undefined {
+function srcsetFor(slide: BannerImage): string | undefined {
     const widths: Array<[string | null | undefined, number]> = [
         [slide.image_sm_url, 480],
         [slide.image_md_url, 800],

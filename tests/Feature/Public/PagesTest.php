@@ -93,3 +93,37 @@ it('shares published legal pages for the footer and hides drafts', function () {
 
     $this->get('/fr/pages/conditions-de-reservation')->assertNotFound();
 });
+
+it('passes the intro, cover and published sibling pages of the same menu group', function () {
+    refreshApplicationWithLocale('fr');
+
+    $first = Page::factory()->create(['menu_group' => 'race_info', 'order' => 1, 'title' => ['fr' => 'Origines', 'en' => 'Origins']]);
+    $current = Page::factory()->create([
+        'menu_group' => 'race_info',
+        'order' => 2,
+        'title' => ['fr' => 'Couleurs', 'en' => 'Colours'],
+        'intro' => ['fr' => 'Une robe unique', 'en' => 'A unique coat'],
+    ]);
+    Page::factory()->create(['menu_group' => 'race_info', 'order' => 3, 'is_published' => false]);
+    Page::factory()->create(['menu_group' => 'adoption', 'order' => 1]);
+
+    $response = $this->get('/fr/pages/'.$current->slug);
+
+    $response->assertOk();
+    $response->assertInertia(fn ($page) => $page
+        ->where('page.intro', 'Une robe unique')
+        ->where('page.cover', null)
+        ->has('siblings', 2)
+        ->where('siblings.0.slug', $first->slug)
+        ->where('siblings.1.slug', $current->slug)
+        ->missing('preview')
+    );
+});
+
+it('passes no siblings for a page outside any menu group', function () {
+    refreshApplicationWithLocale('fr');
+
+    Page::factory()->create(['slug' => 'a-propos', 'menu_group' => null]);
+
+    $this->get('/fr/a-propos')->assertInertia(fn ($page) => $page->has('siblings', 0));
+});

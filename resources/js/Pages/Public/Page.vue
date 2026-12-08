@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -10,8 +10,10 @@ import SocialLinks from '@/Components/SocialLinks.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import LegalPageNotice from '@/Components/LegalPageNotice.vue';
+import PageBanner from '@/Components/PageBanner.vue';
 import Select from 'primevue/select';
 import type { PageProps } from '@/types';
+import type { BannerImage } from '@/types/models';
 
 interface PublicTestimonial {
     id: number;
@@ -26,6 +28,17 @@ interface PublicFaqItem {
     answer: string;
 }
 
+interface SiblingPage {
+    slug: string;
+    title: string;
+}
+
+/** Only set when an admin previews the page from the back-office. */
+interface PreviewInfo {
+    is_published: boolean;
+    edit_url: string;
+}
+
 interface PrefilledCat {
     id: number;
     name: string;
@@ -35,10 +48,14 @@ const props = defineProps<{
     page: {
         slug: string;
         title: string;
+        intro: string | null;
         body: string | null;
         meta_title: string | null;
         meta_description: string | null;
+        cover: BannerImage | null;
     };
+    siblings?: SiblingPage[];
+    preview?: PreviewInfo;
     testimonials?: PublicTestimonial[];
     prefilledCat?: PrefilledCat | null;
     faqItems?: PublicFaqItem[];
@@ -51,6 +68,18 @@ const phone = computed(() => pageCtx.props.phone);
 const email = computed(() => pageCtx.props.email);
 const socialLinks = computed(() => pageCtx.props.socialLinks);
 const { t } = useI18n();
+
+const coverSlides = computed<BannerImage[]>(() => (props.page.cover ? [props.page.cover] : []));
+const ogImage = computed(() => props.page.cover?.image_lg_url ?? props.page.cover?.image_url ?? null);
+
+// Previous/next within the page's menu group. A previewed draft isn't in
+// the (published-only) sibling list, so it simply gets no prev/next.
+const siblings = computed(() => props.siblings ?? []);
+const siblingIndex = computed(() => siblings.value.findIndex((sibling) => sibling.slug === props.page.slug));
+const previousSibling = computed(() => (siblingIndex.value > 0 ? siblings.value[siblingIndex.value - 1] : null));
+const nextSibling = computed(() =>
+    siblingIndex.value >= 0 && siblingIndex.value < siblings.value.length - 1 ? siblings.value[siblingIndex.value + 1] : null,
+);
 
 // Single-open accordion, same on every breakpoint — the reference site
 // (genevabengals.ch/chaton-bengal-a-vendre) only does this toggle on
@@ -90,17 +119,74 @@ function submitContact(): void {
 
     <Head :title="page.meta_title ?? page.title">
         <meta v-if="page.meta_description" head-key="description" name="description" :content="page.meta_description" />
+        <meta head-key="og:title" property="og:title" :content="page.meta_title ?? page.title" />
+        <meta v-if="page.meta_description" head-key="og:description" property="og:description" :content="page.meta_description" />
+        <meta v-if="ogImage" head-key="og:image" property="og:image" :content="ogImage" />
     </Head>
 
     <PublicLayout>
-        <section class="mx-auto max-w-4xl px-6 py-16 sm:py-24">
-            <SectionHeading :script="page.title" />
+        <!-- Admin preview strip: French only, like the rest of the back-office. -->
+        <div v-if="preview" class="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-amber-100 px-4 py-2 text-sm text-amber-900">
+            <span>
+                <i class="pi pi-eye mr-1" />
+                Aperçu — {{ preview.is_published ? 'page publiée' : 'brouillon, non visible sur le site' }}
+            </span>
+            <a :href="preview.edit_url" class="font-semibold underline">Retour à l'édition</a>
+        </div>
+
+        <PageBanner v-if="coverSlides.length" :script="page.title" :slides="coverSlides" />
+
+        <article class="mx-auto max-w-4xl px-6 py-16 sm:py-24">
+            <SectionHeading v-if="!coverSlides.length" :script="page.title" />
+            <p v-if="page.intro" class="text-brand-gray mt-6 text-xl leading-relaxed whitespace-pre-line first:mt-0 sm:text-2xl">
+                {{ page.intro }}
+            </p>
             <div
                 v-if="page.body"
-                class="mt-6 max-w-none text-neutral-700 [&_a]:text-brand-green-contrast [&_a]:underline [&_h2]:font-heading [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:text-brand-gray [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_img]:mt-4 [&_img]:max-w-full [&_img]:rounded-md [&_ol]:mt-2 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mt-4 [&_p:first-child]:mt-0 [&_ul]:mt-2 [&_ul]:list-disc [&_ul]:pl-6"
+                class="cms-content mt-6 max-w-none text-neutral-700"
                 v-html="page.body"
             />
-        </section>
+
+            <nav
+                v-if="siblings.length > 1"
+                class="mt-16 border-t border-gray-200 pt-8"
+                :aria-label="$t('page.in_this_section')"
+            >
+                <div class="flex flex-wrap justify-between gap-4">
+                    <Link
+                        v-if="previousSibling"
+                        :href="route('pages.show', previousSibling.slug)"
+                        class="hover:text-brand-green group flex max-w-[45%] flex-col text-left"
+                    >
+                        <span class="text-xs tracking-widest text-neutral-500 uppercase"><i class="pi pi-arrow-left mr-1 text-xs" />{{ $t('page.previous') }}</span>
+                        <span class="font-heading text-brand-gray group-hover:text-brand-green mt-1 font-semibold">{{ previousSibling.title }}</span>
+                    </Link>
+                    <span v-else />
+                    <Link
+                        v-if="nextSibling"
+                        :href="route('pages.show', nextSibling.slug)"
+                        class="hover:text-brand-green group ml-auto flex max-w-[45%] flex-col text-right"
+                    >
+                        <span class="text-xs tracking-widest text-neutral-500 uppercase">{{ $t('page.next') }}<i class="pi pi-arrow-right ml-1 text-xs" /></span>
+                        <span class="font-heading text-brand-gray group-hover:text-brand-green mt-1 font-semibold">{{ nextSibling.title }}</span>
+                    </Link>
+                </div>
+
+                <div class="mt-8 rounded-[10px] bg-white p-6 shadow-sm">
+                    <h2 class="font-heading text-brand-gray text-sm font-bold tracking-wide uppercase">{{ $t('page.in_this_section') }}</h2>
+                    <ul class="mt-3 space-y-2">
+                        <li v-for="sibling in siblings" :key="sibling.slug">
+                            <span v-if="sibling.slug === page.slug" class="text-brand-green-contrast font-semibold" aria-current="page">
+                                {{ sibling.title }}
+                            </span>
+                            <Link v-else :href="route('pages.show', sibling.slug)" class="hover:text-brand-green text-neutral-700">
+                                {{ sibling.title }}
+                            </Link>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </article>
 
         <section v-if="faqItems" class="border-t border-gray-200 py-16 sm:py-24">
             <div class="mx-auto flex max-w-3xl justify-center px-6">
@@ -231,3 +317,104 @@ function submitContact(): void {
         </section>
     </PublicLayout>
 </template>
+
+<style scoped>
+/* Styles for the CMS body HTML (RichTextEditor.vue output, sanitized by
+   the 'cms' purifier profile). :deep() because v-html content isn't
+   compiled with this component's scope id. */
+.cms-content :deep(h2) {
+    margin-top: 2rem;
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    color: var(--color-brand-gray);
+}
+.cms-content :deep(h3) {
+    margin-top: 1.5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+.cms-content :deep(p) {
+    margin-top: 1rem;
+    line-height: 1.75;
+}
+.cms-content > :deep(:first-child) {
+    margin-top: 0;
+}
+.cms-content :deep(ul) {
+    margin-top: 0.5rem;
+    list-style: disc;
+    padding-left: 1.5rem;
+}
+.cms-content :deep(ol) {
+    margin-top: 0.5rem;
+    list-style: decimal;
+    padding-left: 1.5rem;
+}
+.cms-content :deep(li) {
+    margin-top: 0.25rem;
+}
+.cms-content :deep(a) {
+    color: var(--color-brand-green-contrast);
+    text-decoration: underline;
+}
+.cms-content :deep(img) {
+    margin-top: 1rem;
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.375rem;
+}
+/* Blockquote doubles as the editor's "Encadré" (callout box). */
+.cms-content :deep(blockquote) {
+    margin-top: 1.5rem;
+    border-left: 4px solid var(--color-brand-green);
+    border-radius: 0 10px 10px 0;
+    /* White card on the public site's gray canvas, like the FAQ items. */
+    background-color: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+    padding: 1rem 1.25rem;
+}
+.cms-content :deep(blockquote > :first-child) {
+    margin-top: 0;
+}
+.cms-content :deep(hr) {
+    margin: 2.5rem auto;
+    width: 6rem;
+    border: 0;
+    border-top: 2px solid var(--color-brand-green);
+}
+.cms-content :deep(iframe) {
+    margin-top: 1.5rem;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 10px;
+}
+.cms-content :deep(a.cms-button) {
+    /* Same look as the site's .btn-outline-brand (resources/css/app.css),
+       the one CTA style used everywhere on the public site. */
+    display: inline-flex;
+    align-items: center;
+    margin-top: 0.5rem;
+    border: 2px solid var(--color-brand-green);
+    border-radius: 14px;
+    padding: 0.875rem 2rem;
+    font-family: var(--font-heading);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--color-brand-gray);
+    transition:
+        background-color 150ms,
+        color 150ms;
+}
+.cms-content :deep(a.cms-button:hover) {
+    background-color: var(--color-brand-green);
+    color: #fff;
+}
+</style>

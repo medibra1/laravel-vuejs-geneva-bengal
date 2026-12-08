@@ -8,23 +8,26 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 use Spatie\Translatable\HasTranslations;
 
 #[Fillable([
-    'slug', 'menu_group', 'order', 'title', 'body',
+    'slug', 'menu_group', 'order', 'title', 'intro', 'body',
     'meta_title', 'meta_description', 'is_published',
 ])]
-class Page extends Model
+class Page extends Model implements HasMedia
 {
     /** @use HasFactory<PageFactory> */
-    use HasFactory, HasSlug, HasTranslations, LogsActivity;
+    use HasFactory, HasSlug, HasTranslations, InteractsWithMedia, LogsActivity;
 
     /**
      * @var array<int, string>
      */
-    public array $translatable = ['title', 'body', 'meta_title', 'meta_description'];
+    public array $translatable = ['title', 'intro', 'body', 'meta_title', 'meta_description'];
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -42,6 +45,53 @@ class Page extends Model
     {
         return [
             'is_published' => 'boolean',
+        ];
+    }
+
+    /**
+     * Optional cover image: shown as the page's banner and reused as its
+     * og:image for social shares. Single file — uploading a new one
+     * replaces the old.
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('cover')->singleFile();
+    }
+
+    /**
+     * Same sizes as Cat/Gallery so the banner can use the same srcset
+     * logic as PageBanner.vue's hero slides. nonQueued() first for the
+     * reasons documented on Gallery::registerMediaConversions().
+     */
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        foreach (['sm' => 480, 'md' => 800, 'lg' => 1400] as $name => $width) {
+            $this->addMediaConversion($name)
+                ->nonQueued()
+                ->width($width)
+                ->format('webp')
+                ->quality(80);
+        }
+    }
+
+    /**
+     * Cover URLs in the shape PageBanner.vue expects for a slide, or null.
+     *
+     * @return array{image_url: string, image_sm_url: string|null, image_md_url: string|null, image_lg_url: string|null}|null
+     */
+    public function coverImage(): ?array
+    {
+        $url = $this->getFirstMediaUrl('cover');
+
+        if ($url === '') {
+            return null;
+        }
+
+        return [
+            'image_url' => $url,
+            'image_sm_url' => $this->getFirstMediaUrl('cover', 'sm') ?: null,
+            'image_md_url' => $this->getFirstMediaUrl('cover', 'md') ?: null,
+            'image_lg_url' => $this->getFirstMediaUrl('cover', 'lg') ?: null,
         ];
     }
 

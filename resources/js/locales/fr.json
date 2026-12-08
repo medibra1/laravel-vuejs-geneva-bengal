@@ -248,5 +248,10 @@
         "privacy_link": "politique de confidentialité",
         "reservation_notice": "En réservant, vous acceptez nos {link}.",
         "reservation_link": "conditions de réservation"
+    },
+    "page": {
+        "in_this_section": "Dans cette rubrique",
+        "previous": "Page précédente",
+        "next": "Page suivante"
     }
 }
