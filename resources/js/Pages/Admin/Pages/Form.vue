@@ -6,17 +6,20 @@ import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import LocaleTabs from '@/Components/LocaleTabs.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import RichTextEditor from '@/Components/RichTextEditor.vue';
+import PageBlocksEditor from '@/Components/Admin/PageBlocks/PageBlocksEditor.vue';
+import { normalizeBlock } from '@/Components/Admin/PageBlocks/blockDefaults';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
 import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
-import type { CmsPage, PageMenuGroupOption } from '@/types/models';
+import type { CmsPage, EditablePageBlock, PageBlockTypeOption, PageMenuGroupOption } from '@/types/models';
 
 const props = defineProps<{
     page?: CmsPage & { id: number };
     menuGroups: PageMenuGroupOption[];
+    blockTypes: PageBlockTypeOption[];
+    colors: Array<{ id: number; name: string }>;
 }>();
 
 // "No group" first: a page outside every dropdown is still reachable by
@@ -35,10 +38,7 @@ const form = useForm({
         fr: props.page?.intro?.fr ?? '',
         en: props.page?.intro?.en ?? '',
     },
-    body: {
-        fr: props.page?.body?.fr ?? '',
-        en: props.page?.body?.en ?? '',
-    },
+    blocks: (props.page?.blocks ?? []).map(normalizeBlock) as EditablePageBlock[],
     meta_title: {
         fr: props.page?.meta_title?.fr ?? '',
         en: props.page?.meta_title?.en ?? '',
@@ -109,7 +109,7 @@ function submit(): void {
         </template>
 
         <div class="py-12">
-            <div class="mx-auto max-w-3xl sm:px-6 lg:px-8">
+            <div class="mx-auto max-w-4xl sm:px-6 lg:px-8">
                 <form class="space-y-6 bg-white dark:bg-neutral-800 p-6 shadow-sm sm:rounded-lg" @submit.prevent="submit">
                     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
                         <div>
@@ -188,19 +188,18 @@ function submit(): void {
                     </div>
 
                     <div>
-                        <InputLabel value="Contenu" />
-                        <LocaleTabs
-                            class="mt-1"
-                            :fr-has-error="!!form.errors['body.fr']"
-                            :en-has-error="!!form.errors['body.en']"
-                        >
-                            <template #fr>
-                                <RichTextEditor v-model="form.body.fr" placeholder="Contenu de la page…" :error="form.errors['body.fr']" />
-                            </template>
-                            <template #en>
-                                <RichTextEditor v-model="form.body.en" placeholder="Page content…" :error="form.errors['body.en']" />
-                            </template>
-                        </LocaleTabs>
+                        <InputLabel value="Contenu de la page" />
+                        <p class="mt-1 text-xs text-gray-500">
+                            La page s'affiche dans l'ordre des blocs ci-dessous, sous le titre et le chapô.
+                        </p>
+                        <PageBlocksEditor
+                            v-model="form.blocks"
+                            class="mt-3"
+                            :block-types="blockTypes"
+                            :colors="colors"
+                            :initial-media="page?.block_media ?? {}"
+                            :errors="form.errors"
+                        />
                     </div>
 
                     <div>
