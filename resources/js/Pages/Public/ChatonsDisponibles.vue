@@ -5,7 +5,7 @@ import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PageBanner from '@/Components/PageBanner.vue';
 import SectionHeading from '@/Components/SectionHeading.vue';
 import NewsletterForm from '@/Components/NewsletterForm.vue';
-import ResponsiveImage from '@/Components/ResponsiveImage.vue';
+import CatCard from '@/Components/CatCard.vue';
 import type { PageProps } from '@/types';
 import type { Cat, Gallery } from '@/types/models';
 
@@ -44,39 +44,7 @@ const activeColor = computed(() => page.props.colors.find((color) => color.slug 
             </div>
 
             <div v-if="cats.length" class="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-                <Link
-                    v-for="(cat, index) in cats"
-                    :key="cat.id"
-                    :href="route('cats.show', cat.slug)"
-                    class="group block overflow-hidden rounded-2xl border border-gray-200 bg-white text-center shadow-sm transition hover:shadow-lg"
-                >
-                    <div class="aspect-square overflow-hidden bg-gray-100">
-                        <ResponsiveImage
-                            v-if="cat.photos.length"
-                            :sm="cat.photos[0].sm_url"
-                            :md="cat.photos[0].md_url"
-                            :fallback="cat.photos[0].url"
-                            :alt="cat.name"
-                            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                            class="h-full w-full object-cover transition group-hover:scale-105"
-                            :eager="index < 4"
-                        />
-                        <div v-else class="flex h-full items-center justify-center text-gray-400">
-                            {{ $t('common.no_photo') }}
-                        </div>
-                    </div>
-                    <div class="p-5">
-                        <h3 class="font-heading text-brand-gray text-base font-bold uppercase tracking-wide">
-                            {{ cat.name }} — {{ cat.status === 'disponible' ? $t('common.status_available') : $t('common.status_waiting') }}
-                        </h3>
-                        <p class="text-brand-tan-contrast mt-1 text-sm">
-                            Bengal {{ cat.color?.name }} {{ cat.sex === 'male' ? $t('common.male_lower') : $t('common.female_lower') }}
-                        </p>
-                        <span class="text-brand-green-contrast mt-3 inline-block text-sm font-semibold uppercase tracking-wide">
-                            {{ $t('common.read_more') }} →
-                        </span>
-                    </div>
-                </Link>
+                <CatCard v-for="(cat, index) in cats" :key="cat.id" :cat="cat" :eager="index < 4" />
             </div>
 
             <div v-else class="mt-12 py-16 text-center">
