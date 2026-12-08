@@ -4,9 +4,12 @@ import { useEditor, EditorContent } from '@tiptap/vue-3';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
+import TextAlign from '@tiptap/extension-text-align';
+import Youtube from '@tiptap/extension-youtube';
 import Button from 'primevue/button';
 import Popover from 'primevue/popover';
 import InputText from 'primevue/inputtext';
+import Checkbox from 'primevue/checkbox';
 import InputError from '@/Components/InputError.vue';
 
 const props = withDefaults(
@@ -43,6 +46,20 @@ const editor = useEditor({
             },
         }),
         Placeholder.configure({ placeholder: props.placeholder }),
+        // Inline style="text-align: …" on paragraphs/headings — the only
+        // CSS property config/purifier.php's 'cms' profile lets through.
+        TextAlign.configure({ types: ['heading', 'paragraph'] }),
+        // The server-side purifier strips the extension's own
+        // <div data-youtube-video> wrapper (no data-* support), so stored
+        // HTML is a bare <iframe>: also parse that back, otherwise
+        // re-opening a saved page in the editor would silently drop every
+        // video. youtube-nocookie keeps YouTube's tracking cookies off
+        // until the visitor actually plays the video.
+        Youtube.extend({
+            parseHTML() {
+                return [{ tag: 'div[data-youtube-video] iframe' }, { tag: 'iframe[src*="youtube"]' }];
+            },
+        }).configure({ nocookie: true, width: 640, height: 360 }),
     ],
     onUpdate: ({ editor: instance }) => {
         emit('update:modelValue', instance.getHTML());
@@ -92,21 +109,74 @@ function toggleOrderedList(): void {
     editor.value?.chain().focus().toggleOrderedList().run();
 }
 
+function toggleBlockquote(): void {
+    editor.value?.chain().focus().toggleBlockquote().run();
+}
+
+function insertHorizontalRule(): void {
+    editor.value?.chain().focus().setHorizontalRule().run();
+}
+
+type Alignment = 'left' | 'center' | 'right';
+
+function setAlignment(alignment: Alignment): void {
+    editor.value?.chain().focus().setTextAlign(alignment).run();
+}
+
+const alignments: Array<{ value: Alignment; icon: string; label: string }> = [
+    { value: 'left', icon: 'pi pi-align-left', label: 'Aligner à gauche' },
+    { value: 'center', icon: 'pi pi-align-center', label: 'Centrer' },
+    { value: 'right', icon: 'pi pi-align-right', label: 'Aligner à droite' },
+];
+
+/** CSS class the public page styles as a call-to-action button. */
+const BUTTON_LINK_CLASS = 'cms-button';
+
 const linkPopover = ref();
 const linkUrl = ref('');
+const linkAsButton = ref(false);
 
 function openLinkPopover(event: Event): void {
-    linkUrl.value = editor.value?.getAttributes('link').href ?? '';
+    const attributes = editor.value?.getAttributes('link') ?? {};
+    linkUrl.value = attributes.href ?? '';
+    linkAsButton.value = attributes.class === BUTTON_LINK_CLASS;
     linkPopover.value?.toggle(event);
 }
 
 function applyLink(): void {
     if (linkUrl.value) {
-        editor.value?.chain().focus().extendMarkRange('link').setLink({ href: linkUrl.value }).run();
+        editor.value
+            ?.chain()
+            .focus()
+            .extendMarkRange('link')
+            .setLink({ href: linkUrl.value, class: linkAsButton.value ? BUTTON_LINK_CLASS : null })
+            .run();
     } else {
         editor.value?.chain().focus().extendMarkRange('link').unsetLink().run();
     }
     linkPopover.value?.hide();
+}
+
+const videoPopover = ref();
+const videoUrl = ref('');
+const videoError = ref('');
+
+function openVideoPopover(event: Event): void {
+    videoUrl.value = '';
+    videoError.value = '';
+    videoPopover.value?.toggle(event);
+}
+
+function applyVideo(): void {
+    // setYoutubeVideo() returns false (and inserts nothing) for anything
+    // that isn't a recognizable YouTube URL.
+    const inserted = editor.value?.chain().focus().setYoutubeVideo({ src: videoUrl.value }).run();
+
+    if (inserted) {
+        videoPopover.value?.hide();
+    } else {
+        videoError.value = 'Lien YouTube non reconnu.';
+    }
 }
 
 const imageInput = ref<HTMLInputElement>();
@@ -221,6 +291,37 @@ async function onImageSelected(event: Event): Promise<void> {
             />
             <Button
                 type="button"
+                icon="pi pi-comment"
+                text
+                size="small"
+                :severity="editor.isActive('blockquote') ? 'primary' : 'secondary'"
+                aria-label="Encadré / citation"
+                title="Encadré / citation"
+                @click="toggleBlockquote"
+            />
+            <Button
+                type="button"
+                icon="pi pi-minus"
+                text
+                size="small"
+                severity="secondary"
+                aria-label="Séparateur"
+                title="Séparateur"
+                @click="insertHorizontalRule"
+            />
+            <Button
+                v-for="alignment in alignments"
+                :key="alignment.value"
+                type="button"
+                :icon="alignment.icon"
+                text
+                size="small"
+                :severity="editor.isActive({ textAlign: alignment.value }) ? 'primary' : 'secondary'"
+                :aria-label="alignment.label"
+                @click="setAlignment(alignment.value)"
+            />
+            <Button
+                type="button"
                 icon="pi pi-link"
                 text
                 size="small"
@@ -238,6 +339,15 @@ async function onImageSelected(event: Event): Promise<void> {
                 aria-label="Insérer une image"
                 @click="pickImage"
             />
+            <Button
+                type="button"
+                icon="pi pi-youtube"
+                text
+                size="small"
+                severity="secondary"
+                aria-label="Insérer une vidéo YouTube"
+                @click="openVideoPopover"
+            />
             <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="onImageSelected" />
 
             <Popover ref="linkPopover">
@@ -245,11 +355,28 @@ async function onImageSelected(event: Event): Promise<void> {
                     <InputText v-model="linkUrl" placeholder="https://…" class="w-64" @keydown.enter.prevent="applyLink" />
                     <Button type="button" label="Appliquer" size="small" @click="applyLink" />
                 </div>
+                <label class="flex items-center gap-2 p-1 text-sm">
+                    <Checkbox v-model="linkAsButton" binary input-id="link-as-button" />
+                    Afficher comme bouton
+                </label>
+            </Popover>
+
+            <Popover ref="videoPopover">
+                <div class="flex items-center gap-2 p-1">
+                    <InputText
+                        v-model="videoUrl"
+                        placeholder="https://www.youtube.com/watch?v=…"
+                        class="w-72"
+                        @keydown.enter.prevent="applyVideo"
+                    />
+                    <Button type="button" label="Insérer" size="small" @click="applyVideo" />
+                </div>
+                <p v-if="videoError" class="px-1 text-xs text-red-600">{{ videoError }}</p>
             </Popover>
         </div>
 
         <EditorContent
-            class="max-w-none px-3 py-2 text-sm text-neutral-900 dark:text-white [&_.ProseMirror]:min-h-[10rem] [&_.ProseMirror]:outline-none [&_.ProseMirror_a]:text-emerald-600 [&_.ProseMirror_a]:underline [&_.ProseMirror_h2]:mt-3 [&_.ProseMirror_h2]:text-lg [&_.ProseMirror_h2]:font-semibold [&_.ProseMirror_h3]:mt-2 [&_.ProseMirror_h3]:text-base [&_.ProseMirror_h3]:font-semibold [&_.ProseMirror_img]:max-w-full [&_.ProseMirror_img]:rounded [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-5 [&_.ProseMirror_p]:my-2 [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ul]:pl-5 [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-neutral-400 [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]"
+            class="max-w-none px-3 py-2 text-sm text-neutral-900 dark:text-white [&_.ProseMirror]:min-h-[10rem] [&_.ProseMirror]:outline-none [&_.ProseMirror_a]:text-emerald-600 [&_.ProseMirror_a]:underline [&_.ProseMirror_h2]:mt-3 [&_.ProseMirror_h2]:text-lg [&_.ProseMirror_h2]:font-semibold [&_.ProseMirror_h3]:mt-2 [&_.ProseMirror_h3]:text-base [&_.ProseMirror_h3]:font-semibold [&_.ProseMirror_img]:max-w-full [&_.ProseMirror_img]:rounded [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-5 [&_.ProseMirror_p]:my-2 [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ul]:pl-5 [&_.ProseMirror_blockquote]:my-3 [&_.ProseMirror_blockquote]:border-l-4 [&_.ProseMirror_blockquote]:border-emerald-500 [&_.ProseMirror_blockquote]:bg-emerald-50 [&_.ProseMirror_blockquote]:px-3 [&_.ProseMirror_blockquote]:py-1 dark:[&_.ProseMirror_blockquote]:bg-emerald-950 [&_.ProseMirror_hr]:my-4 [&_.ProseMirror_hr]:border-gray-300 [&_.ProseMirror_iframe]:aspect-video [&_.ProseMirror_iframe]:h-auto [&_.ProseMirror_iframe]:w-full [&_.ProseMirror_iframe]:max-w-xl [&_.ProseMirror_a.cms-button]:inline-block [&_.ProseMirror_a.cms-button]:rounded [&_.ProseMirror_a.cms-button]:bg-emerald-600 [&_.ProseMirror_a.cms-button]:px-3 [&_.ProseMirror_a.cms-button]:py-1 [&_.ProseMirror_a.cms-button]:text-white [&_.ProseMirror_a.cms-button]:no-underline [&_.ProseMirror_p.is-editor-empty:first-child::before]:pointer-events-none [&_.ProseMirror_p.is-editor-empty:first-child::before]:float-left [&_.ProseMirror_p.is-editor-empty:first-child::before]:h-0 [&_.ProseMirror_p.is-editor-empty:first-child::before]:text-neutral-400 [&_.ProseMirror_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]"
             :editor="editor"
         />
     </div>
