@@ -122,7 +122,9 @@
         "heading_title": "Gallery updated regularly",
         "empty_heading": "No photos yet",
         "empty_body": "The gallery will be updated soon.",
-        "open_photo": "View photo {n} full size"
+        "open_photo": "View photo {n} full size",
+        "no_kittens": "No kitten is available right now. Join our waiting list: we'll get back to you for an upcoming litter.",
+        "join_waiting_list": "Join the waiting list"
     },
     "breeders": {
         "meta_title": "Our breeding Bengal cats",
@@ -256,6 +258,8 @@
     },
     "pageBlocks": {
         "all_kittens": "See all available kittens",
-        "open_photo": "Enlarge photo {index}"
+        "open_photo": "Enlarge photo {index}",
+        "no_kittens": "No kitten is available right now. Join our waiting list: we'll get back to you for an upcoming litter.",
+        "join_waiting_list": "Join the waiting list"
     }
 }
