@@ -253,5 +253,9 @@
         "in_this_section": "In this section",
         "previous": "Previous page",
         "next": "Next page"
+    },
+    "pageBlocks": {
+        "all_kittens": "See all available kittens",
+        "open_photo": "Enlarge photo {index}"
     }
 }

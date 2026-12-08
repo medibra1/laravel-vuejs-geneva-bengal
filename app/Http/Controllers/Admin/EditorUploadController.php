@@ -10,15 +10,16 @@ use Illuminate\Http\JsonResponse;
 class EditorUploadController extends Controller
 {
     /**
-     * Image upload target for RichTextEditor.vue's image button. Returns a
-     * URL to insert into the editor's HTML — never base64, so pages.body
-     * stays small and the image is cacheable/servable directly from disk.
+     * Image upload target for the page editor: RichTextEditor.vue's image
+     * button (inserts `url` into the HTML — never base64, so content stays
+     * small and images are cacheable) and the image/gallery blocks (store
+     * `id`, resolved to responsive URLs by PublicPagePresenter).
      */
     public function store(StoreEditorUploadRequest $request): JsonResponse
     {
         $upload = EditorUpload::create();
         $media = $upload->addMedia($request->file('image'))->toMediaCollection('editor-uploads');
 
-        return response()->json(['url' => $media->getUrl()]);
+        return response()->json(['id' => $media->id, 'url' => $media->getUrl()]);
     }
 }

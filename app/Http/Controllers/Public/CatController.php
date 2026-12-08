@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Public;
 
-use App\Enums\CatStatus;
 use App\Enums\CatType;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Public\Concerns\SharesHeroSlides;
@@ -41,15 +40,7 @@ class CatController extends Controller
 
     private function renderList(?Color $color): Response
     {
-        $cats = Cat::query()
-            ->where('type', CatType::Kitten)
-            ->when($color, fn ($query) => $query->where(fn ($q) => $q
-                ->where('color_id', $color->id)
-                ->orWhere('second_color_id', $color->id)))
-            ->with(['color', 'secondColor', 'media', 'statuses'])
-            ->get()
-            ->filter(fn (Cat $cat) => $cat->status === CatStatus::Available->value)
-            ->values();
+        $cats = Cat::availableKittens($color?->id);
 
         return Inertia::render('Public/ChatonsDisponibles', [
             'cats' => CatResource::collection($cats),

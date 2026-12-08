@@ -253,5 +253,9 @@
         "in_this_section": "Dans cette rubrique",
         "previous": "Page précédente",
         "next": "Page suivante"
+    },
+    "pageBlocks": {
+        "all_kittens": "Voir tous les chatons disponibles",
+        "open_photo": "Agrandir la photo {index}"
     }
 }

@@ -63,10 +63,19 @@ convention.
 ### `pages`
 `slug` (unique), `menu_group` (nullable — only pages with one appear in
 the public dropdown nav), `order` (unsigned int, default `0`), `title`
-(json, required, translatable), `body` (json, nullable, translatable —
-rich HTML via TipTap, sanitized server-side, see
-[admin.md](admin.md#rich-text-editor)), `meta_title`/`meta_description`
+(json, required, translatable), `intro` (json, nullable, translatable —
+plain-text lead paragraph), `blocks` (json, nullable — ordered list of
+`{id, type, data}`, texts inside each block as `{fr, en}`, see
+[admin.md](admin.md#page-blocks)), `meta_title`/`meta_description`
 (json, nullable, translatable), `is_published` (boolean, default `false`).
+Cover image in the medialibrary `cover` collection (single file).
+
+Before 2026-12-08 the content was a single translatable `body` HTML
+column; migration `replace_page_body_with_blocks` turned each body into a
+first `rich_text` block (plus `testimonials`/`newsletter`, `contact_form`
+and `faq` blocks for `a-propos`, `contact` and `faq`, whose sections used
+to be hardcoded by slug) and dropped the column. Its `down()` rebuilds
+`body` from the text blocks.
 
 ### `faq_items`
 `slug` (unique, derived from the French question text — the real dedup

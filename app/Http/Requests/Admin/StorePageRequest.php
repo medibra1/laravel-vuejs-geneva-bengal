@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\PageMenuGroup;
+use App\Services\Pages\PageBlocks;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Mews\Purifier\Facades\Purifier;
 
 class StorePageRequest extends FormRequest
 {
@@ -20,6 +20,11 @@ class StorePageRequest extends FormRequest
     }
 
     /**
+     * Block rules are built per index from each block's declared type —
+     * see PageBlocks::rules(). HTML inside text blocks is purified when the
+     * controller normalizes the validated blocks (PageBlocks::normalize()),
+     * not here: it has to happen per field, inside each block.
+     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
@@ -31,8 +36,6 @@ class StorePageRequest extends FormRequest
             'title.en' => ['required', 'string', 'max:255'],
             'intro.fr' => ['nullable', 'string', 'max:500'],
             'intro.en' => ['nullable', 'string', 'max:500'],
-            'body.fr' => ['nullable', 'string'],
-            'body.en' => ['nullable', 'string'],
             'meta_title.fr' => ['nullable', 'string', 'max:255'],
             'meta_title.en' => ['nullable', 'string', 'max:255'],
             'meta_description.fr' => ['nullable', 'string', 'max:500'],
@@ -42,28 +45,21 @@ class StorePageRequest extends FormRequest
             // controller pulls both keys out before mass-assigning.
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'remove_cover' => ['boolean'],
+            ...PageBlocks::rules($this->input('blocks')),
         ];
     }
 
     /**
-     * RichTextEditor.vue's output is trusted client-side but still crosses
-     * a trust boundary at save time — sanitize with the 'cms' HTMLPurifier
-     * profile (config/purifier.php) so a stored page can never carry a
-     * script tag or an on* handler regardless of what produced the HTML.
+     * Everything to mass-assign on the Page: validated fields minus the
+     * cover upload keys, with blocks normalized and sanitized.
      *
-     * Must run in prepareForValidation(), not passedValidation(): the
-     * FormRequest's Validator instance is built and memoized *before*
-     * passedValidation() fires, so a merge() there never reaches
-     * $request->validated() (what the controller actually persists) —
-     * it only updates $request->input(), which nothing reads here.
+     * @return array<string, mixed>
      */
-    protected function prepareForValidation(): void
+    public function pageAttributes(): array
     {
-        $this->merge([
-            'body' => [
-                'fr' => Purifier::clean((string) $this->input('body.fr', ''), 'cms'),
-                'en' => Purifier::clean((string) $this->input('body.en', ''), 'cms'),
-            ],
-        ]);
+        return [
+            ...$this->safe()->except(['cover', 'remove_cover', 'blocks']),
+            'blocks' => PageBlocks::normalize($this->validated('blocks')),
+        ];
     }
 }

@@ -113,10 +113,12 @@ content) and the vue-i18n interface strings (layer 3).
 - **`Page`** — `slug` (sluggable), `menu_group` (nullable — only pages
   with one show up in the public dropdown nav, see
   `HandleInertiaRequests::share()`'s `menuPages` prop), `order`,
-  `title`/`body`/`meta_title`/`meta_description` (all translatable),
-  `is_published`. `body` is edited via a TipTap rich-text editor (see
-  [admin.md](admin.md#rich-text-editor)) and sanitized server-side with
-  `mews/purifier` before storage.
+  `title`/`intro`/`meta_title`/`meta_description` (all translatable),
+  `is_published`, a `cover` image, and `blocks` — the page content as an
+  ordered list of typed blocks (text, image + text, gallery,
+  call-to-action, available kittens, FAQ, testimonials, contact form,
+  newsletter; see [admin.md](admin.md#page-blocks)). HTML inside blocks is
+  sanitized server-side with `mews/purifier` before storage.
 - **`FaqItem`** — `question`/`answer` (translatable), `order`.
 - **`Testimonial`** — `author_name`, `quote` (translatable), `rating`
   (nullable), `is_published`, `order`.

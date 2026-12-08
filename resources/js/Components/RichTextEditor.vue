@@ -11,6 +11,7 @@ import Popover from 'primevue/popover';
 import InputText from 'primevue/inputtext';
 import Checkbox from 'primevue/checkbox';
 import InputError from '@/Components/InputError.vue';
+import { useImageUpload } from '@/Composables/useImageUpload';
 
 const props = withDefaults(
     defineProps<{
@@ -180,17 +181,10 @@ function applyVideo(): void {
 }
 
 const imageInput = ref<HTMLInputElement>();
-const uploadingImage = ref(false);
-const uploadError = ref('');
+const { upload, uploading: uploadingImage, error: uploadError } = useImageUpload();
 
 function pickImage(): void {
     imageInput.value?.click();
-}
-
-function readXsrfToken(): string {
-    const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-
-    return match ? decodeURIComponent(match[1]) : '';
 }
 
 async function onImageSelected(event: Event): Promise<void> {
@@ -199,33 +193,9 @@ async function onImageSelected(event: Event): Promise<void> {
     input.value = '';
     if (!file) return;
 
-    uploadingImage.value = true;
-    uploadError.value = '';
-
-    try {
-        const body = new FormData();
-        body.append('image', file);
-
-        const response = await fetch(route('admin.media.upload'), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                Accept: 'application/json',
-                'X-XSRF-TOKEN': readXsrfToken(),
-            },
-            body,
-        });
-
-        if (!response.ok) {
-            throw new Error(`Upload failed with status ${response.status}`);
-        }
-
-        const { url } = (await response.json()) as { url: string };
-        editor.value?.chain().focus().setImage({ src: url }).run();
-    } catch {
-        uploadError.value = "L'image n'a pas pu être envoyée.";
-    } finally {
-        uploadingImage.value = false;
+    const uploaded = await upload(file);
+    if (uploaded) {
+        editor.value?.chain().focus().setImage({ src: uploaded.url }).run();
     }
 }
 </script>

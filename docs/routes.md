@@ -80,6 +80,7 @@ guards) in the sections below.
 | resource | `admin/litters` (except `show`) | `admin.litters.*` |
 | resource | `admin/galleries` (except `show`) | `admin.galleries.*` |
 | resource | `admin/pages` (except `show`) | `admin.pages.*` |
+| GET | `admin/pages/{page}/preview` | `admin.pages.preview` |
 | POST | `admin/media/upload` | `admin.media.upload` — **JSON** |
 | resource | `admin/faq-items` (except `show`) | `admin.faq-items.*` |
 | resource | `admin/testimonials` (except `show`) | `admin.testimonials.*` |
@@ -158,12 +159,16 @@ by position), `heroSlides`.
 **show** — GET `/a-propos` (`pages.a-propos`, slug fixed), GET `/contact`
 (`pages.contact`, slug fixed), GET `/pages/{slug}` (`pages.show`). No Form
 Request — plain `$slug`. `Page::where('slug', $slug)->firstOrFail()` (404
-if missing), `abort_if(!is_published, 404)`. → `Public/Page`: `page`
-(`{slug, title, body, meta_title, meta_description}`, current-locale
-strings), plus conditionally: `testimonials` (if slug `a-propos`, array of
-`{id, author_name, quote, rating}`, published only), `prefilledCat` (if
-slug `contact`, `{id, name}|null` from `?chaton=slug`), `faqItems` (if
-slug `faq`, array of `{id, question, answer}`).
+if missing), `abort_if(!is_published, 404)`. Props built by
+`App\Services\Pages\PublicPagePresenter` → `Public/Page`: `page`
+(`{slug, title, intro, meta_title, meta_description, cover}`,
+current-locale strings, `cover` = `{image_url, image_sm_url, image_md_url,
+image_lg_url}|null`), `blocks` (array of `{id, type, data}` with `data`
+resolved for the current locale — see
+[admin.md](admin.md#page-blocks)), `siblings` (published pages of the same
+`menu_group`, `{slug, title}`, empty outside a menu), plus `prefilledCat`
+(`{id, name}|null` from `?chaton=slug`) when the page has a
+`contact_form` block.
 
 ### `ContactController`
 **store** — POST `/contact` (`contact.store`). Middleware (in order): `throttle:contact` (3/hour per IP, named limiter
@@ -470,31 +475,45 @@ ignoring current row), `image` (nullable — no re-upload required), `type`
 **index** — GET `admin/pages`. → `Admin/Pages/Index`: `pages` (paginated
 20, ordered by menu_group/order).
 
-**create** — GET `admin/pages/create`. No props.
+**create** — GET `admin/pages/create`. → `menuGroups`, `blockTypes`
+(`{value, label, description}`), `colors` (`{id, name}`).
 
-**store** — POST `admin/pages`. Request: `Admin\StorePageRequest`
-(`prepareForValidation` runs `mews/purifier`'s `cms` profile over
-`body.fr`/`body.en`) — `menu_group` (nullable, string, max:255), `order`
-(nullable, integer, min:0), `title.fr`/`title.en` (required, string,
-max:255), `body.fr`/`body.en` (nullable, string), `meta_title.fr`/`.en`
-(nullable, string, max:255), `meta_description.fr`/`.en` (nullable,
-string, max:500), `is_published` (boolean). → `redirect(admin.pages.index)`.
+**store** — POST `admin/pages` (multipart — the cover is a file).
+Request: `Admin\StorePageRequest` — `menu_group` (nullable,
+`Rule::enum(PageMenuGroup)`), `order` (nullable, integer, min:0),
+`title.fr`/`title.en` (required, string, max:255), `intro.fr`/`.en`
+(nullable, string, max:500), `meta_title.fr`/`.en` (nullable, string,
+max:255), `meta_description.fr`/`.en` (nullable, string, max:500),
+`is_published` (boolean), `cover` (nullable, image jpg/png/webp,
+max:5120), `remove_cover` (boolean), `blocks` (nullable array, max 40,
+each `{id, type, data}` validated per type by `PageBlocks::rules()`, then
+normalized/purified by `PageBlocks::normalize()`).
+→ `redirect(admin.pages.index)`.
 
 **edit** — GET `admin/pages/{page}/edit`. → `page` (`{id, slug,
-menu_group, order, title, body, meta_title, meta_description,
-is_published}`, both locales).
+menu_group, order, title, intro, blocks, block_media, meta_title,
+meta_description, is_published, cover_url}`, both locales; `block_media`
+= thumbnail URL per media id used by blocks), `menuGroups`, `blockTypes`,
+`colors`.
 
-**update** — Request: `Admin\UpdatePageRequest`, identical rules/
-sanitization. → `redirect(admin.pages.index)`.
+**update** — Request: `Admin\UpdatePageRequest` (extends the store
+request, identical rules). → `redirect(admin.pages.index)`.
+
+**preview** — GET `admin/pages/{page}/preview?locale=fr|en`
+(`admin.pages.preview`). Renders `Public/Page` with the same props as the
+public route, for drafts too, plus `preview: {is_published, edit_url}`
+and `locale` overridden to the previewed language (also sets the URL
+`locale` default so the public layout's localized links resolve).
 
 **destroy** — DELETE `admin/pages/{page}`. → `redirect(admin.pages.index)`.
 
 ### `EditorUploadController`
 **store** — POST `admin/media/upload`. Request:
 `Admin\StoreEditorUploadRequest` — `image` (required, image, max:5120).
-Creates a blank `EditorUpload`, attaches to `editor-uploads` collection. →
-**JSON**: `{url}` — consumed by `RichTextEditor.vue`'s image button, not a
-page. See [admin.md](admin.md#rich-text-editor).
+Creates a blank `EditorUpload`, attaches to `editor-uploads` collection
+(sm/md/lg webp conversions). → **JSON**: `{id, url}` — the rich-text
+editor inserts `url`, image/gallery blocks store `id`. See
+[admin.md](admin.md#page-blocks).
 
 ### `FaqItemController`
 `Route::resource('faq-items', ...)->except('show')`.

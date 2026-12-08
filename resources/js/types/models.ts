@@ -108,13 +108,77 @@ export interface CmsPage {
     order: number;
     title: { fr: string; en: string };
     intro: { fr: string; en: string } | null;
-    body: { fr: string; en: string } | null;
+    blocks: EditablePageBlock[];
+    /** Thumbnail URL per media id used by image/gallery blocks, admin form only. */
+    block_media?: Record<number, string>;
     meta_title: { fr: string; en: string } | null;
     meta_description: { fr: string; en: string } | null;
     is_published: boolean;
     /** Medium-size cover thumbnail, admin form only. */
     cover_url?: string | null;
 }
+
+/** A text in both site languages, as stored inside a page block. */
+export interface Localized {
+    fr: string;
+    en: string;
+}
+
+export type PageBlockType =
+    | 'rich_text'
+    | 'image_text'
+    | 'gallery'
+    | 'cta'
+    | 'cats'
+    | 'faq'
+    | 'testimonials'
+    | 'contact_form'
+    | 'newsletter';
+
+export interface PageBlockTypeOption {
+    value: PageBlockType;
+    label: string;
+    description: string;
+}
+
+/**
+ * A page block as stored and edited in the back-office — both languages,
+ * images as media ids. Mirrors App\Services\Pages\PageBlocks.
+ */
+export type EditablePageBlock =
+    | { id: string; type: 'rich_text'; data: { html: Localized } }
+    | { id: string; type: 'image_text'; data: { title: Localized; html: Localized; media_id: number | null; image_position: 'left' | 'right' } }
+    | { id: string; type: 'gallery'; data: { title: Localized; media_ids: number[] } }
+    | { id: string; type: 'cta'; data: { title: Localized; text: Localized; button_label: Localized; button_url: Localized } }
+    | { id: string; type: 'cats'; data: { title: Localized; color_id: number | null; limit: number } }
+    | { id: string; type: 'faq' | 'testimonials'; data: { title: Localized } }
+    | { id: string; type: 'contact_form' | 'newsletter'; data: Record<string, never> };
+
+/** Responsive URLs of one image inside a public page block. */
+export interface BlockImage {
+    url: string;
+    sm_url: string | null;
+    md_url: string | null;
+    lg_url: string | null;
+}
+
+/**
+ * A page block as the public page receives it — current language only,
+ * images resolved, listed records loaded. Mirrors PublicPagePresenter.
+ */
+export type PublicPageBlock =
+    | { id: string; type: 'rich_text'; data: { html: string } }
+    | { id: string; type: 'image_text'; data: { title: string; html: string; image: BlockImage | null; image_position: 'left' | 'right' } }
+    | { id: string; type: 'gallery'; data: { title: string; images: BlockImage[] } }
+    | { id: string; type: 'cta'; data: { title: string; text: string; button_label: string; button_url: string | null } }
+    | { id: string; type: 'cats'; data: { title: string; cats: Cat[]; color: { name: string; slug: string } | null } }
+    | { id: string; type: 'faq'; data: { title: string; items: Array<{ id: number; question: string; answer: string }> } }
+    | {
+          id: string;
+          type: 'testimonials';
+          data: { title: string; items: Array<{ id: number; author_name: string; quote: string; rating: number | null }> };
+      }
+    | { id: string; type: 'contact_form' | 'newsletter'; data: Record<string, never> };
 
 /** Image URLs PageBanner.vue needs for one slide (a Gallery row or a page cover). */
 export type BannerImage = Pick<Gallery, 'image_url' | 'image_sm_url' | 'image_md_url' | 'image_lg_url'>;

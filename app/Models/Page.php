@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PageBlockType;
 use Database\Factories\PageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,8 +16,11 @@ use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 use Spatie\Translatable\HasTranslations;
 
+/**
+ * @property list<array{id: string, type: string, data: array<string, mixed>}>|null $blocks
+ */
 #[Fillable([
-    'slug', 'menu_group', 'order', 'title', 'intro', 'body',
+    'slug', 'menu_group', 'order', 'title', 'intro', 'blocks',
     'meta_title', 'meta_description', 'is_published',
 ])]
 class Page extends Model implements HasMedia
@@ -27,15 +31,15 @@ class Page extends Model implements HasMedia
     /**
      * @var array<int, string>
      */
-    public array $translatable = ['title', 'intro', 'body', 'meta_title', 'meta_description'];
+    public array $translatable = ['title', 'intro', 'meta_title', 'meta_description'];
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->useLogName('pages')
-            // body/meta_* excluded — translatable rich-text JSON, too
-            // verbose for a diff an admin would actually read; slug/order/
-            // is_published are the fields worth auditing here.
+            // blocks/meta_* excluded — rich-text JSON, too verbose for a
+            // diff an admin would actually read; slug/order/is_published
+            // are the fields worth auditing here.
             ->logOnly(['slug', 'menu_group', 'order', 'is_published'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
@@ -45,6 +49,9 @@ class Page extends Model implements HasMedia
     {
         return [
             'is_published' => 'boolean',
+            // Ordered list of typed blocks, translatable texts inside each
+            // block as {fr, en} — see App\Services\Pages\PageBlocks.
+            'blocks' => 'array',
         ];
     }
 
@@ -93,6 +100,16 @@ class Page extends Model implements HasMedia
             'image_md_url' => $this->getFirstMediaUrl('cover', 'md') ?: null,
             'image_lg_url' => $this->getFirstMediaUrl('cover', 'lg') ?: null,
         ];
+    }
+
+    /**
+     * Whether the page contains at least one block of the given type —
+     * the presenter only loads FAQ items, testimonials, etc. when a block
+     * actually needs them.
+     */
+    public function hasBlock(PageBlockType $type): bool
+    {
+        return collect($this->blocks ?? [])->contains(fn (array $block) => $block['type'] === $type->value);
     }
 
     public function getSlugOptions(): SlugOptions
