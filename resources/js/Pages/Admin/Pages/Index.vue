@@ -66,6 +66,9 @@ function destroy(cmsPage: { id: number; slug: string }): void {
                                     <Link :href="route('admin.pages.edit', data.id)">
                                         <Button icon="pi pi-pencil" severity="secondary" size="small" text />
                                     </Link>
+                                    <a :href="route('admin.pages.preview', data.id)" target="_blank" rel="noopener" aria-label="Aperçu">
+                                        <Button icon="pi pi-eye" severity="secondary" size="small" text />
+                                    </a>
                                     <Button
                                         icon="pi pi-trash"
                                         severity="danger"

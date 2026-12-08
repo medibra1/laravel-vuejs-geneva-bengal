@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -30,6 +31,10 @@ const form = useForm({
         fr: props.page?.title.fr ?? '',
         en: props.page?.title.en ?? '',
     },
+    intro: {
+        fr: props.page?.intro?.fr ?? '',
+        en: props.page?.intro?.en ?? '',
+    },
     body: {
         fr: props.page?.body?.fr ?? '',
         en: props.page?.body?.en ?? '',
@@ -43,13 +48,52 @@ const form = useForm({
         en: props.page?.meta_description?.en ?? '',
     },
     is_published: props.page?.is_published ?? false,
+    cover: null as File | null,
+    remove_cover: false,
 });
 
+// Local preview of a freshly picked file, before it's uploaded.
+const pickedCoverUrl = ref<string | null>(null);
+
+const coverPreviewUrl = computed(() => {
+    if (pickedCoverUrl.value) return pickedCoverUrl.value;
+    if (form.remove_cover) return null;
+
+    return props.page?.cover_url ?? null;
+});
+
+function onCoverSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+
+    form.cover = file;
+    form.remove_cover = false;
+    setPickedCoverUrl(file ? URL.createObjectURL(file) : null);
+}
+
+function removeCover(): void {
+    form.cover = null;
+    form.remove_cover = true;
+    setPickedCoverUrl(null);
+}
+
+function setPickedCoverUrl(url: string | null): void {
+    if (pickedCoverUrl.value) URL.revokeObjectURL(pickedCoverUrl.value);
+    pickedCoverUrl.value = url;
+}
+
+onBeforeUnmount(() => setPickedCoverUrl(null));
+
+// forceFormData (+ _method spoofing on update): a real PUT can't carry a
+// file upload — same pattern as Admin/Settings/Edit.vue.
 function submit(): void {
     if (props.page) {
-        form.put(route('admin.pages.update', props.page.id));
+        form.transform((data) => ({ ...data, _method: 'put' })).post(route('admin.pages.update', props.page.id), {
+            forceFormData: true,
+        });
     } else {
-        form.post(route('admin.pages.store'));
+        form.post(route('admin.pages.store'), { forceFormData: true });
     }
 }
 </script>
@@ -110,6 +154,40 @@ function submit(): void {
                     </div>
 
                     <div>
+                        <InputLabel value="Chapô (introduction)" />
+                        <LocaleTabs
+                            class="mt-1"
+                            :fr-has-error="!!form.errors['intro.fr']"
+                            :en-has-error="!!form.errors['intro.en']"
+                        >
+                            <template #fr>
+                                <textarea v-model="form.intro.fr" rows="3" maxlength="500" class="w-full rounded-md border-gray-300" />
+                                <InputError :message="form.errors['intro.fr']" />
+                            </template>
+                            <template #en>
+                                <textarea v-model="form.intro.en" rows="3" maxlength="500" class="w-full rounded-md border-gray-300" />
+                                <InputError :message="form.errors['intro.en']" />
+                            </template>
+                        </LocaleTabs>
+                        <p class="mt-1 text-xs text-gray-500">
+                            Court texte d'accroche affiché en grand sous le titre. Facultatif.
+                        </p>
+                    </div>
+
+                    <div>
+                        <InputLabel for="cover" value="Image de couverture" />
+                        <input id="cover" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" @change="onCoverSelected" />
+                        <p class="mt-1 text-xs text-gray-500">
+                            Affichée en bandeau en haut de la page et lors des partages sur les réseaux sociaux. Format paysage conseillé (5 Mo max).
+                        </p>
+                        <InputError :message="form.errors.cover" />
+                        <div v-if="coverPreviewUrl" class="mt-3 flex items-start gap-3">
+                            <img :src="coverPreviewUrl" alt="Couverture" class="h-24 w-40 rounded object-cover" />
+                            <Button type="button" label="Retirer" icon="pi pi-trash" severity="danger" text size="small" @click="removeCover" />
+                        </div>
+                    </div>
+
+                    <div>
                         <InputLabel value="Contenu" />
                         <LocaleTabs
                             class="mt-1"
@@ -161,6 +239,25 @@ function submit(): void {
                             {{ page ? 'Enregistrer' : 'Créer' }}
                         </PrimaryButton>
                         <Button label="Annuler" severity="secondary" text @click="$inertia.get(route('admin.pages.index'))" />
+                        <template v-if="page">
+                            <!-- Preview shows the last *saved* version: unsaved edits in this form aren't in it. -->
+                            <a
+                                :href="route('admin.pages.preview', { page: page.id, locale: 'fr' })"
+                                target="_blank"
+                                rel="noopener"
+                                class="ml-auto text-sm text-emerald-700 hover:underline dark:text-emerald-400"
+                            >
+                                <i class="pi pi-eye mr-1" />Aperçu FR
+                            </a>
+                            <a
+                                :href="route('admin.pages.preview', { page: page.id, locale: 'en' })"
+                                target="_blank"
+                                rel="noopener"
+                                class="text-sm text-emerald-700 hover:underline dark:text-emerald-400"
+                            >
+                                EN
+                            </a>
+                        </template>
                     </div>
                 </form>
             </div>

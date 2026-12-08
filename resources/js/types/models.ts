@@ -107,11 +107,17 @@ export interface CmsPage {
     menu_group: PageMenuGroup | null;
     order: number;
     title: { fr: string; en: string };
+    intro: { fr: string; en: string } | null;
     body: { fr: string; en: string } | null;
     meta_title: { fr: string; en: string } | null;
     meta_description: { fr: string; en: string } | null;
     is_published: boolean;
+    /** Medium-size cover thumbnail, admin form only. */
+    cover_url?: string | null;
 }
+
+/** Image URLs PageBanner.vue needs for one slide (a Gallery row or a page cover). */
+export type BannerImage = Pick<Gallery, 'image_url' | 'image_sm_url' | 'image_md_url' | 'image_lg_url'>;
 
 export type PageMenuGroup = 'race_info' | 'adoption' | 'legal';
 

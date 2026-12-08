@@ -248,5 +248,10 @@
         "privacy_link": "privacy policy",
         "reservation_notice": "By reserving, you accept our {link}.",
         "reservation_link": "reservation terms"
+    },
+    "page": {
+        "in_this_section": "In this section",
+        "previous": "Previous page",
+        "next": "Next page"
     }
 }
