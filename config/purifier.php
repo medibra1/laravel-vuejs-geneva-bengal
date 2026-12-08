@@ -17,14 +17,23 @@ return [
         ],
 
         // Used for pages.body — the only field edited through
-        // RichTextEditor.vue (TipTap). Allowlist matches exactly the marks
-        // StarterKit/Link/Image can produce; anything else (script, style,
-        // on* attributes, iframe...) is stripped rather than escaped.
+        // RichTextEditor.vue (TipTap). Allowlist matches exactly what the
+        // editor can produce: StarterKit marks/nodes, links (plus the
+        // `cms-button` class for call-to-action links), images, text
+        // alignment (inline text-align only), horizontal rules and YouTube
+        // embeds. Anything else (script, style, on* attributes, other
+        // iframes...) is stripped rather than escaped.
         'cms' => [
             'HTML.Doctype' => 'HTML 4.01 Transitional',
-            'HTML.Allowed' => 'p,br,strong,em,s,u,h2,h3,h4,ul,ol,li,blockquote,a[href|title|target|rel],img[src|alt|width|height]',
+            'HTML.Allowed' => 'p[style],br,strong,em,s,u,h2[style],h3[style],h4,ul,ol,li,blockquote,hr,a[href|title|target|rel|class],img[src|alt|width|height],iframe[src|width|height|frameborder]',
+            'CSS.AllowedProperties' => 'text-align',
+            'Attr.AllowedClasses' => ['cms-button'],
             'HTML.TargetBlank' => true,
             'HTML.Nofollow' => true,
+            // Embeds limited to YouTube's own player URLs — any other
+            // iframe source is dropped.
+            'HTML.SafeIframe' => true,
+            'URI.SafeIframeRegexp' => '%^https://www\\.(youtube|youtube-nocookie)\\.com/embed/%',
             'URI.AllowedSchemes' => ['http' => true, 'https' => true, 'mailto' => true],
             'AutoFormat.AutoParagraph' => false,
             'AutoFormat.RemoveEmpty' => true,

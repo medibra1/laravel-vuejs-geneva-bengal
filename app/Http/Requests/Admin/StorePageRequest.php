@@ -29,6 +29,8 @@ class StorePageRequest extends FormRequest
             'order' => ['nullable', 'integer', 'min:0'],
             'title.fr' => ['required', 'string', 'max:255'],
             'title.en' => ['required', 'string', 'max:255'],
+            'intro.fr' => ['nullable', 'string', 'max:500'],
+            'intro.en' => ['nullable', 'string', 'max:500'],
             'body.fr' => ['nullable', 'string'],
             'body.en' => ['nullable', 'string'],
             'meta_title.fr' => ['nullable', 'string', 'max:255'],
@@ -36,6 +38,10 @@ class StorePageRequest extends FormRequest
             'meta_description.fr' => ['nullable', 'string', 'max:500'],
             'meta_description.en' => ['nullable', 'string', 'max:500'],
             'is_published' => ['boolean'],
+            // Stored in the 'cover' media collection, not a column — the
+            // controller pulls both keys out before mass-assigning.
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_cover' => ['boolean'],
         ];
     }
 
