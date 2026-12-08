@@ -173,3 +173,12 @@ production deploy would go live with empty nav dropdowns, a blank
 Settings form, and no hero images. `DemoDataSeeder` is Faker-generated
 cats/owners/litters/galleries/testimonials/contact requests for local
 development only.
+
+The editorial pages (about, contact, race info, adoption, FAQ) are defined
+as typed blocks in `database/seeders/Content/EditorialPages.php`: intro,
+cover photo, image + text sections, call-to-actions, kittens list. Their
+photos come from `resources/images` and are imported as real media when a
+page is created. `ContentPagesSeeder` never overwrites an existing page,
+with one exception: a page still in its original single-text-block form
+(matched by a fingerprint of that text, `LEGACY_LAYOUTS`) is upgraded to
+the current layout. A page the admin has edited keeps its content.
