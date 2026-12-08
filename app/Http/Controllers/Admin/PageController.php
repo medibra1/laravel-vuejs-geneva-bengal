@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PageBlockType;
 use App\Enums\PageMenuGroup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePageRequest;
 use App\Http\Requests\Admin\UpdatePageRequest;
+use App\Models\Color;
 use App\Models\Page;
+use App\Services\Pages\PageBlocks;
 use App\Services\Pages\PublicPagePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class PageController extends Controller
 {
@@ -30,12 +34,14 @@ class PageController extends Controller
     {
         return Inertia::render('Admin/Pages/Form', [
             'menuGroups' => PageMenuGroup::options(),
+            'blockTypes' => PageBlockType::options(),
+            'colors' => Color::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function store(StorePageRequest $request): RedirectResponse
     {
-        $page = Page::create($request->safe()->except(['cover', 'remove_cover']));
+        $page = Page::create($request->pageAttributes());
         $this->syncCover($request, $page);
 
         return redirect()->route('admin.pages.index')->with('success', 'Page créée.');
@@ -46,12 +52,14 @@ class PageController extends Controller
         return Inertia::render('Admin/Pages/Form', [
             'page' => $this->transform($page),
             'menuGroups' => PageMenuGroup::options(),
+            'blockTypes' => PageBlockType::options(),
+            'colors' => Color::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function update(UpdatePageRequest $request, Page $page): RedirectResponse
     {
-        $page->update($request->safe()->except(['cover', 'remove_cover']));
+        $page->update($request->pageAttributes());
         $this->syncCover($request, $page);
 
         return redirect()->route('admin.pages.index')->with('success', 'Page mise à jour.');
@@ -105,12 +113,29 @@ class PageController extends Controller
             'order' => $page->order,
             'title' => $page->getTranslations('title'),
             'intro' => $page->getTranslations('intro'),
-            'body' => $page->getTranslations('body'),
+            'blocks' => $page->blocks ?? [],
+            'block_media' => $this->blockMedia($page),
             'meta_title' => $page->getTranslations('meta_title'),
             'meta_description' => $page->getTranslations('meta_description'),
             'is_published' => $page->is_published,
             'cover_url' => $page->getFirstMediaUrl('cover', 'md') ?: ($page->getFirstMediaUrl('cover') ?: null),
         ];
+    }
+
+    /**
+     * Thumbnail URL of every image referenced by the page's image/gallery
+     * blocks, keyed by media id — blocks only store ids, the form needs
+     * something to show.
+     *
+     * @return array<int, string>
+     */
+    private function blockMedia(Page $page): array
+    {
+        return Media::query()->whereIn('id', PageBlocks::mediaIds($page->blocks))->get()
+            ->mapWithKeys(fn (Media $media) => [
+                $media->id => $media->hasGeneratedConversion('sm') ? $media->getUrl('sm') : $media->getUrl(),
+            ])
+            ->all();
     }
 
     /**

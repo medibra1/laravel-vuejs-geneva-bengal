@@ -68,7 +68,7 @@ Route::prefix('admin')
         Route::resource('galleries', GalleryController::class)->except('show');
         Route::resource('pages', PageController::class)->except('show');
         Route::get('pages/{page}/preview', [PageController::class, 'preview'])->name('pages.preview');
-        // RichTextEditor.vue's image button, used on pages.body only.
+        // Page editor uploads: inline text images and image/gallery blocks.
         Route::post('media/upload', [EditorUploadController::class, 'store'])->name('media.upload');
         Route::resource('faq-items', FaqItemController::class)->except('show');
         Route::resource('testimonials', TestimonialController::class)->except('show');

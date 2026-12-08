@@ -2,6 +2,7 @@
 
 use App\Models\FaqItem;
 use App\Models\Page;
+use App\Services\Pages\PageBlocks;
 use Database\Seeders\ContentPagesSeeder;
 
 /**
@@ -45,18 +46,15 @@ it('seeds real body content for every menu page, not placeholder text', function
     $menuPages = Page::whereNotNull('menu_group')->get();
 
     foreach ($menuPages as $page) {
-        expect($page->getTranslation('body', 'fr'))->not->toBeEmpty();
-        expect($page->getTranslation('body', 'en'))->not->toBeEmpty();
+        expect($page->blocks[0]['type'])->toBe('rich_text');
+        expect($page->blocks[0]['data']['html']['fr'])->not->toBeEmpty();
+        expect($page->blocks[0]['data']['html']['en'])->not->toBeEmpty();
         expect($page->getTranslation('meta_description', 'fr'))->not->toBeEmpty();
     }
 
     // A real content bug (e.g. a copy/paste mistake reusing the same
     // paragraph everywhere) would collapse these to fewer distinct values.
-    // getTranslation(), not the plain ->body accessor: spatie/laravel-
-    // translatable's HasTranslations resolves property access to the
-    // *current locale's* string, not the {fr, en} array — see
-    // PageController's own comment on this same gotcha.
-    $bodies = $menuPages->map(fn (Page $page) => $page->getTranslation('body', 'fr'));
+    $bodies = $menuPages->map(fn (Page $page) => $page->blocks[0]['data']['html']['fr']);
     expect($bodies->unique())->toHaveCount($menuPages->count());
 });
 
@@ -96,12 +94,22 @@ it('seeds the legal pages as unpublished drafts in the footer group', function (
 it('never republishes or overwrites a legal page the admin already edited', function () {
     $this->seed(ContentPagesSeeder::class);
     $page = Page::where('slug', 'mentions-legales')->first();
-    $page->update(['is_published' => true, 'body' => ['fr' => '<p>Final</p>', 'en' => '<p>Final</p>']]);
+    $page->update(['is_published' => true, 'blocks' => [PageBlocks::richText(['fr' => '<p>Final</p>', 'en' => '<p>Final</p>'])]]);
 
     $this->seed(ContentPagesSeeder::class);
 
     $page->refresh();
     expect($page->is_published)->toBeTrue();
-    expect($page->getTranslation('body', 'fr'))->toBe('<p>Final</p>');
+    expect($page->blocks[0]['data']['html']['fr'])->toBe('<p>Final</p>');
     expect(Page::where('menu_group', 'legal')->count())->toBe(3);
+});
+
+it('gives the about, contact and faq pages the sections they used to hardcode', function () {
+    $this->seed(ContentPagesSeeder::class);
+
+    $types = fn (string $slug) => array_column(Page::where('slug', $slug)->first()->blocks, 'type');
+
+    expect($types('a-propos'))->toBe(['rich_text', 'testimonials', 'newsletter']);
+    expect($types('contact'))->toBe(['rich_text', 'contact_form']);
+    expect($types('faq'))->toBe(['rich_text', 'faq']);
 });

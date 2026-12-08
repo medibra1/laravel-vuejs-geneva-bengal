@@ -1,10 +1,22 @@
 <?php
 
+use App\Enums\PageBlockType;
+use App\Models\EditorUpload;
 use App\Models\Page;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
+
+/**
+ * A rich-text block as the admin form submits it.
+ *
+ * @return array<string, mixed>
+ */
+function textBlock(string $fr, string $en = ''): array
+{
+    return ['id' => 'block-'.md5($fr.$en), 'type' => 'rich_text', 'data' => ['html' => ['fr' => $fr, 'en' => $en]]];
+}
 
 beforeEach(function () {
     Role::findOrCreate('admin');
@@ -47,7 +59,7 @@ it('lets an admin create a page with a slug generated from the French title', fu
         'menu_group' => 'race_info',
         'order' => 1,
         'title' => ['fr' => 'Caractéristiques de la race', 'en' => 'Breed characteristics'],
-        'body' => ['fr' => 'Texte', 'en' => 'Text'],
+        'blocks' => [textBlock('<p>Texte</p>', '<p>Text</p>')],
         'is_published' => true,
     ]);
 
@@ -66,7 +78,7 @@ it('lets an admin update a page', function () {
         'menu_group' => $page->menu_group,
         'order' => $page->order,
         'title' => ['fr' => 'Titre modifié', 'en' => 'Updated title'],
-        'body' => ['fr' => 'x', 'en' => 'y'],
+        'blocks' => [textBlock('<p>x</p>', '<p>y</p>')],
         'is_published' => false,
     ]);
 
@@ -74,21 +86,18 @@ it('lets an admin update a page', function () {
     expect($page->fresh()->is_published)->toBeFalse();
 });
 
-it('sanitizes body HTML on create, stripping tags outside the cms allowlist', function () {
+it('sanitizes block HTML on create, stripping tags outside the cms allowlist', function () {
     $admin = User::factory()->create(['email_verified_at' => now()]);
     $admin->assignRole('admin');
 
     $this->actingAs($admin)->post(route('admin.pages.store'), [
         'title' => ['fr' => 'Titre', 'en' => 'Title'],
-        'body' => [
-            'fr' => '<p onclick="alert(1)">Texte <script>alert(1)</script></p>',
-            'en' => '<p>Text</p>',
-        ],
+        'blocks' => [textBlock('<p onclick="alert(1)">Texte <script>alert(1)</script></p>', '<p>Text</p>')],
         'is_published' => true,
     ]);
 
     $page = Page::first();
-    expect($page->getTranslation('body', 'fr'))
+    expect($page->blocks[0]['data']['html']['fr'])
         ->not->toContain('<script')
         ->not->toContain('onclick')
         ->toContain('Texte');
@@ -198,16 +207,15 @@ it('keeps youtube embeds, alignment and button links but drops other iframes', f
 
     $this->actingAs($admin)->post(route('admin.pages.store'), [
         'title' => ['fr' => 'Titre', 'en' => 'Title'],
-        'body' => [
-            'fr' => '<p style="text-align: center; color: red">Centré</p>'
+        'blocks' => [textBlock(
+            '<p style="text-align: center; color: red">Centré</p>'
                 .'<a href="https://genevabengals.ch" class="cms-button evil">Voir</a>'
                 .'<iframe src="https://www.youtube-nocookie.com/embed/abc123"></iframe>'
                 .'<iframe src="https://evil.example/embed/x"></iframe>',
-            'en' => '',
-        ],
+        )],
     ]);
 
-    $body = Page::first()->getTranslation('body', 'fr');
+    $body = Page::first()->blocks[0]['data']['html']['fr'];
     expect($body)
         ->toContain('text-align:center')
         ->not->toContain('color')
@@ -238,4 +246,79 @@ it('does not let guests preview a page', function () {
     $page = Page::factory()->create(['is_published' => false]);
 
     $this->get(route('admin.pages.preview', $page))->assertRedirect(route('login'));
+});
+
+it('stores blocks in the submitted order and drops fields a block type does not declare', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'blocks' => [
+            ['id' => 'a', 'type' => 'cta', 'data' => [
+                'title' => ['fr' => 'Réservez', 'en' => 'Book'],
+                'button_label' => ['fr' => 'Voir', 'en' => 'See'],
+                'button_url' => ['fr' => '/fr/chatons-disponibles', 'en' => 'https://example.com/kittens'],
+                'injected' => '<script>x</script>',
+            ]],
+            ['id' => 'b', 'type' => 'faq'],
+            ['id' => 'c', 'type' => 'contact_form'],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $blocks = Page::first()->blocks;
+    expect(array_column($blocks, 'type'))->toBe(['cta', 'faq', 'contact_form']);
+    expect($blocks[0]['data'])->not->toHaveKey('injected')
+        ->and($blocks[0]['data']['text'])->toBe(['fr' => '', 'en' => ''])
+        ->and($blocks[0]['data']['button_url'])->toBe(['fr' => '/fr/chatons-disponibles', 'en' => 'https://example.com/kittens']);
+    expect($blocks[2]['data'])->toBe([]);
+});
+
+it('rejects an unknown block type', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'blocks' => [['id' => 'a', 'type' => 'raw_html', 'data' => ['html' => '<script></script>']]],
+    ])->assertSessionHasErrors('blocks.0.type');
+
+    expect(Page::count())->toBe(0);
+});
+
+it('rejects a call-to-action link that is not a site path or an http(s) URL', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'blocks' => [['id' => 'a', 'type' => 'cta', 'data' => ['button_url' => ['fr' => 'javascript:alert(1)']]]],
+    ])->assertSessionHasErrors('blocks.0.data.button_url.fr');
+});
+
+it('rejects gallery images that do not exist', function () {
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+
+    $this->actingAs($admin)->post(route('admin.pages.store'), [
+        'title' => ['fr' => 'Titre', 'en' => 'Title'],
+        'blocks' => [['id' => 'a', 'type' => 'gallery', 'data' => ['media_ids' => [999999]]]],
+    ])->assertSessionHasErrors('blocks.0.data.media_ids.0');
+});
+
+it('passes the block catalog and thumbnails of block images to the form', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['email_verified_at' => now()]);
+    $admin->assignRole('admin');
+    $media = EditorUpload::create()->addMedia(UploadedFile::fake()->image('chat.jpg'))->toMediaCollection('editor-uploads');
+    $page = Page::factory()->create(['blocks' => [
+        ['id' => 'a', 'type' => 'gallery', 'data' => ['title' => ['fr' => '', 'en' => ''], 'media_ids' => [$media->id]]],
+    ]]);
+
+    $this->actingAs($admin)->get(route('admin.pages.edit', $page))
+        ->assertInertia(fn ($inertia) => $inertia
+            ->has('blockTypes', count(PageBlockType::cases()))
+            ->has('page.blocks', 1)
+            ->has('page.block_media.'.$media->id)
+        );
 });

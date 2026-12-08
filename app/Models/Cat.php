@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Enums\CatSex;
+use App\Enums\CatStatus;
 use App\Enums\CatType;
 use Database\Factories\CatFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -78,6 +80,31 @@ class Cat extends Model implements HasMedia
         return SlugOptions::create()
             ->generateSlugsFrom('name')
             ->saveSlugsTo('slug');
+    }
+
+    /**
+     * Kittens visitors can book right now, optionally for one color
+     * (primary or secondary — Bengals are often two-tone). Filtered on
+     * `disponible` explicitly, not just "not adopted", so a kitten held by
+     * a deposit (`en_attente`) never shows as bookable. Shared by the
+     * public listing and the CMS "available kittens" block.
+     *
+     * Status lives in spatie/laravel-model-status's own table, hence the
+     * filter after loading rather than in SQL.
+     *
+     * @return Collection<int, Cat>
+     */
+    public static function availableKittens(?int $colorId = null): Collection
+    {
+        return self::query()
+            ->where('type', CatType::Kitten)
+            ->when($colorId, fn ($query) => $query->where(fn ($q) => $q
+                ->where('color_id', $colorId)
+                ->orWhere('second_color_id', $colorId)))
+            ->with(['color', 'secondColor', 'media', 'statuses'])
+            ->get()
+            ->filter(fn (Cat $cat) => $cat->status === CatStatus::Available->value)
+            ->values();
     }
 
     public function registerMediaCollections(): void

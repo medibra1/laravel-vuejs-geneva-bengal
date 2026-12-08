@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\PageBlockType;
 use App\Models\FaqItem;
 use App\Models\Page;
+use App\Services\Pages\PageBlocks;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -35,7 +37,7 @@ class ContentPagesSeeder extends Seeder
         ], [
             'fr' => 'Découvrez notre élevage de chats Bengal à Genève : notre histoire, notre passion, et les témoignages de familles qui nous ont fait confiance.',
             'en' => 'Discover our Bengal cattery in Geneva: our story, our passion, and testimonials from families who trusted us.',
-        ]);
+        ], extraBlocks: [PageBlockType::Testimonials, PageBlockType::Newsletter]);
 
         $this->createPage(['fr' => 'Contact', 'en' => 'Contact'], [
             'fr' => "Une question sur nos chatons disponibles, une envie d'adopter ou de vous inscrire sur notre liste d'attente ? Écrivez-nous, nous vous répondrons rapidement.",
@@ -43,7 +45,7 @@ class ContentPagesSeeder extends Seeder
         ], [
             'fr' => "Contactez notre élevage Geneva Bengal pour toute question sur l'adoption d'un chaton Bengal à Genève.",
             'en' => 'Contact our Geneva Bengal cattery for any question about adopting a Bengal kitten in Geneva.',
-        ]);
+        ], extraBlocks: [PageBlockType::ContactForm]);
 
         foreach ($this->raceInfoPages() as $order => $page) {
             $this->createPage($page['title'], $page['body'], $page['meta'], 'race_info', $order);
@@ -55,14 +57,14 @@ class ContentPagesSeeder extends Seeder
 
         // Its own page (not a section on another one) so it shows up
         // alongside the other adoption-group pages in that nav dropdown —
-        // Public\PageController::show() attaches faq_items to it by slug.
+        // its FAQ block lists the faq_items seeded below.
         $this->createPage(['fr' => 'FAQ', 'en' => 'FAQ'], [
             'fr' => '<p>Vous avez une question sur nos chatons ou le processus d\'adoption ? Vous trouverez peut-être déjà la réponse ci-dessous.</p>',
             'en' => '<p>Have a question about our kittens or the adoption process? You might already find the answer below.</p>',
         ], [
             'fr' => "Les réponses aux questions les plus fréquentes sur l'adoption d'un chaton Bengal chez Geneva Bengal.",
             'en' => 'Answers to the most frequently asked questions about adopting a Bengal kitten from Geneva Bengal.',
-        ], 'adoption', count($this->adoptionPages()));
+        ], 'adoption', count($this->adoptionPages()), extraBlocks: [PageBlockType::Faq]);
 
         foreach ($this->legalPages() as $order => $page) {
             $this->createPage($page['title'], $page['body'], $page['meta'], 'legal', $order, published: false);
@@ -73,14 +75,18 @@ class ContentPagesSeeder extends Seeder
      * @param  array{fr: string, en: string}  $title
      * @param  array{fr: string, en: string}  $body
      * @param  array{fr: string, en: string}  $metaDescription
+     * @param  list<PageBlockType>  $extraBlocks  blocks appended after the text (FAQ list, contact form…)
      */
-    private function createPage(array $title, array $body, array $metaDescription, ?string $menuGroup = null, int $order = 0, bool $published = true): void
+    private function createPage(array $title, array $body, array $metaDescription, ?string $menuGroup = null, int $order = 0, bool $published = true, array $extraBlocks = []): void
     {
         Page::firstOrCreate(['slug' => Str::slug($title['fr'])], [
             'menu_group' => $menuGroup,
             'order' => $order,
             'title' => $title,
-            'body' => $body,
+            'blocks' => [
+                PageBlocks::richText($body),
+                ...array_map(fn (PageBlockType $type) => PageBlocks::make($type), $extraBlocks),
+            ],
             'meta_title' => ['fr' => $title['fr'].' — Geneva Bengal', 'en' => $title['en'].' — Geneva Bengal'],
             'meta_description' => $metaDescription,
             'is_published' => $published,
