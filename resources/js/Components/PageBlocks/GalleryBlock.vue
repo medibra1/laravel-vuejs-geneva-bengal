@@ -10,7 +10,7 @@ const openIndex = ref<number | null>(null);
 </script>
 
 <template>
-    <div v-if="data.images.length" class="mx-auto max-w-5xl px-6">
+    <div v-if="data.images.length" class="mx-auto max-w-4xl px-6">
         <h2 v-if="data.title" class="font-heading text-brand-gray mb-6 text-2xl font-bold tracking-wide uppercase">
             {{ data.title }}
         </h2>

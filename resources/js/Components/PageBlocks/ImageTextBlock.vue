@@ -9,7 +9,7 @@ defineProps<{
 </script>
 
 <template>
-    <div class="mx-auto max-w-5xl px-6">
+    <div class="mx-auto max-w-4xl px-6">
         <div class="grid items-center gap-8 md:grid-cols-2 md:gap-12">
             <div v-if="data.image" :class="{ 'md:order-2': data.image_position === 'right' }">
                 <ResponsiveImage
@@ -18,7 +18,7 @@ defineProps<{
                     :lg="data.image.lg_url"
                     :fallback="data.image.url"
                     :alt="data.title"
-                    sizes="(min-width: 768px) 50vw, 100vw"
+                    sizes="(min-width: 768px) 420px, 100vw"
                     class="aspect-[4/3] w-full rounded-[10px] object-cover shadow-sm"
                 />
             </div>
