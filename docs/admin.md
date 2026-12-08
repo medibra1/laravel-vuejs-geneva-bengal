@@ -90,25 +90,66 @@ an environment with a real `schedule:work`/crontab) **and** a
 `schedule:run`'s monthly slot isn't guaranteed to align with any
 particular external trigger call.
 
-## Rich text editor (`Page.body` only)
+## Page blocks
 
-`RichTextEditor.vue` — TipTap (`@tiptap/vue-3` + `starter-kit` +
-`extension-link` + `extension-image` + `extension-placeholder`), one
-instance per FR/EN tab in `Admin/Pages/Form.vue`. `v-model` is raw HTML.
+A CMS page is a title, an optional intro (lead paragraph), an optional
+cover image (banner + `og:image`) and an ordered list of **blocks**
+(`pages.blocks`). The catalog of block types is fixed in code
+(`App\Enums\PageBlockType`), each with its own public component in
+`resources/js/Components/PageBlocks/`, so the admin composes pages freely
+but can't break the design:
 
-Image upload: `POST admin/media/upload`
-(`Admin\EditorUploadController`) → a dedicated `EditorUpload` model (no
-content columns of its own, just a medialibrary anchor,
-`editor-uploads` collection) → returns a URL, never base64 inline in the
-content.
+| Type | Content | Public rendering |
+|---|---|---|
+| `rich_text` | HTML (TipTap) | `RichTextBlock.vue` |
+| `image_text` | title, HTML, one image, image left/right | `ImageTextBlock.vue` |
+| `gallery` | title, up to 24 images | `GalleryBlock.vue` (lightbox) |
+| `cta` | title, sentence, button label + link (per language) | `CtaBlock.vue` |
+| `cats` | title, optional color, max count (1–12) | `CatsBlock.vue` — available kittens only (`Cat::availableKittens()`) |
+| `faq` | optional title | `FaqBlock.vue` — every `FaqItem` |
+| `testimonials` | optional title | `TestimonialsBlock.vue` — published testimonials |
+| `contact_form` | — | `ContactFormBlock.vue` (+ `?chaton=` prefill) |
+| `newsletter` | — | `NewsletterBlock.vue` |
 
-Server-side sanitization at save time (`mews/purifier`, `cms` profile,
-`config/purifier.php`) inside `StorePageRequest`/`UpdatePageRequest`'s
-`passedValidation()` — TipTap's HTML output crosses a trust boundary
-before being persisted, even though today's only writer is the admin
-themself.
+Adding a type is a code change: enum case + `PageBlocks::TEXT_FIELDS` /
+rules / `normalize()` + `PublicPagePresenter::resolveBlock()` + public
+component + `blockDefaults.ts` + fields in `PageBlocksEditor.vue`.
 
-**`Page.body`/`meta_title`/`meta_description` are excluded from the
+- **Storage/validation** — `App\Services\Pages\PageBlocks`: rules are built
+  per index from each block's declared type; `normalize()` keeps only the
+  fields a type declares, fills missing locales and purifies every HTML
+  field. Images are stored as media ids, CTA links must start with `/` or
+  `http(s)://`.
+- **Public props** — `App\Services\Pages\PublicPagePresenter` resolves
+  texts to the current locale (French fallback), media ids to responsive
+  URLs, and loads FAQ items/testimonials/kittens only when a block needs
+  them. Shared by the public route and the admin preview.
+- **Editor** — `Components/Admin/PageBlocks/PageBlocksEditor.vue`: add
+  (at the end or between blocks), reorder (drag handle or arrows), delete
+  (confirmation), one language at a time for the whole page.
+- **Preview** — `admin.pages.preview` (`?locale=fr|en`) renders the saved
+  version with the public component, drafts included.
+
+### Rich text editor
+
+`RichTextEditor.vue` — TipTap (`starter-kit` with its link, `image`,
+`placeholder`, `text-align`, `youtube`), used by `rich_text` and
+`image_text` blocks. Toolbar: bold, italic, H2/H3, lists, callout
+(blockquote), separator, alignment, link (optionally shown as a button —
+`cms-button` class), image, YouTube video (`youtube-nocookie.com`).
+
+Image upload: `POST admin/media/upload` (`Admin\EditorUploadController`) →
+a dedicated `EditorUpload` model (no content columns, just a medialibrary
+anchor, `editor-uploads` collection, sm/md/lg webp conversions) → returns
+`{id, url}`: the editor inserts the URL, image/gallery blocks store the id.
+Never base64 inline in the content.
+
+Sanitization (`mews/purifier`, `cms` profile, `config/purifier.php`)
+happens in `PageBlocks::normalize()` at save time. The allowlist matches
+what the editor produces: `text-align` as the only inline style, the
+`cms-button` class only, and `<iframe>` only for YouTube embed URLs.
+
+**`Page.blocks`/`meta_title`/`meta_description` are excluded from the
 activity log** — potentially large rich-text blobs, not useful in a diff
 table. Only `slug`/`menu_group`/`order`/`is_published` are logged for
 `Page`.
