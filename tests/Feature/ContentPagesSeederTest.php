@@ -1,9 +1,24 @@
 <?php
 
+use App\Enums\PageBlockType;
 use App\Models\FaqItem;
 use App\Models\Page;
 use App\Services\Pages\PageBlocks;
 use Database\Seeders\ContentPagesSeeder;
+use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\Conversions\FileManipulator;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+
+/**
+ * The seeder attaches real photos (covers, image blocks): copy them to a
+ * fake disk, never into the real storage/app/public, and skip generating
+ * their responsive sizes — that takes minutes per run and is
+ * medialibrary's job, not what these tests check.
+ */
+beforeEach(function () {
+    Storage::fake('public');
+    $this->mock(FileManipulator::class)->shouldReceive('createDerivedFiles');
+});
 
 /**
  * Real editorial content, always seeded (dev/staging/prod) — see
@@ -40,22 +55,94 @@ it('seeds every CMS page for both public menu dropdowns', function () {
     expect(Page::where('slug', 'faq')->where('menu_group', 'adoption')->exists())->toBeTrue();
 });
 
-it('seeds real body content for every menu page, not placeholder text', function () {
+it('seeds a full layout for every menu page: intro, cover photo and blocks', function () {
     $this->seed(ContentPagesSeeder::class);
 
-    $menuPages = Page::whereNotNull('menu_group')->get();
+    $menuPages = Page::whereNotNull('menu_group')->where('menu_group', '!=', 'legal')->get();
 
     foreach ($menuPages as $page) {
-        expect($page->blocks[0]['type'])->toBe('rich_text');
-        expect($page->blocks[0]['data']['html']['fr'])->not->toBeEmpty();
-        expect($page->blocks[0]['data']['html']['en'])->not->toBeEmpty();
+        expect($page->getTranslation('intro', 'fr'))->not->toBeEmpty();
+        expect($page->getTranslation('intro', 'en'))->not->toBeEmpty();
         expect($page->getTranslation('meta_description', 'fr'))->not->toBeEmpty();
+        expect($page->hasMedia('cover'))->toBeTrue();
+        expect($page->blocks)->not->toBeEmpty();
     }
 
-    // A real content bug (e.g. a copy/paste mistake reusing the same
-    // paragraph everywhere) would collapse these to fewer distinct values.
-    $bodies = $menuPages->map(fn (Page $page) => $page->blocks[0]['data']['html']['fr']);
-    expect($bodies->unique())->toHaveCount($menuPages->count());
+    // A real content bug (e.g. a copy/paste mistake reusing the same intro
+    // everywhere) would collapse these to fewer distinct values.
+    $intros = $menuPages->map(fn (Page $page) => $page->getTranslation('intro', 'fr'));
+    expect($intros->unique())->toHaveCount($menuPages->count());
+});
+
+it('fills every text in both languages and points every image block at a real upload', function () {
+    $this->seed(ContentPagesSeeder::class);
+
+    foreach (Page::where('menu_group', '!=', 'legal')->orWhereNull('menu_group')->get() as $page) {
+        foreach ($page->blocks as $block) {
+            foreach (['html', 'title', 'text', 'button_label', 'button_url'] as $field) {
+                if (isset($block['data'][$field]) && $block['data'][$field]['fr'] !== '') {
+                    expect($block['data'][$field]['en'])->not->toBeEmpty("{$page->slug}: {$block['type']}.{$field} has no English text");
+                }
+            }
+
+            if ($block['type'] === 'image_text') {
+                expect(Media::find($block['data']['media_id']))->not->toBeNull();
+            }
+        }
+    }
+});
+
+it('links call-to-action buttons to the page of the matching language', function () {
+    $this->seed(ContentPagesSeeder::class);
+
+    $cta = collect(Page::where('slug', 'a-propos')->first()->blocks)->firstWhere('type', 'cta');
+
+    expect($cta['data']['button_url'])->toBe(['fr' => '/fr/chatons-disponibles', 'en' => '/en/chatons-disponibles']);
+});
+
+it('upgrades a page still in its original single-text layout', function () {
+    // The FAQ page exactly as the seeder first created it, before blocks
+    // had a layout of their own (fingerprint in LEGACY_LAYOUTS).
+    $page = Page::create([
+        'slug' => 'faq',
+        'menu_group' => 'adoption',
+        'order' => 3,
+        'title' => ['fr' => 'FAQ', 'en' => 'FAQ'],
+        'blocks' => [
+            PageBlocks::richText([
+                'fr' => "<p>Vous avez une question sur nos chatons ou le processus d'adoption ? Vous trouverez peut-être déjà la réponse ci-dessous.</p>",
+                'en' => '<p>Have a question about our kittens or the adoption process? You might already find the answer below.</p>',
+            ]),
+            PageBlocks::make(PageBlockType::Faq, ['title' => ['fr' => '', 'en' => '']]),
+        ],
+        'is_published' => true,
+    ]);
+
+    $this->seed(ContentPagesSeeder::class);
+
+    $page->refresh();
+    expect(array_column($page->blocks, 'type'))->toBe(['faq', 'cta']);
+    expect($page->getTranslation('intro', 'fr'))->toStartWith('Vous avez une question');
+    expect($page->hasMedia('cover'))->toBeTrue();
+});
+
+it('never touches a page whose text the admin already edited', function () {
+    $page = Page::create([
+        'slug' => 'faq',
+        'title' => ['fr' => 'FAQ', 'en' => 'FAQ'],
+        'blocks' => [
+            PageBlocks::richText(['fr' => '<p>Texte revu par le client.</p>', 'en' => '<p>Edited.</p>']),
+            PageBlocks::make(PageBlockType::Faq, ['title' => ['fr' => '', 'en' => '']]),
+        ],
+        'is_published' => true,
+    ]);
+
+    $this->seed(ContentPagesSeeder::class);
+
+    $page->refresh();
+    expect(array_column($page->blocks, 'type'))->toBe(['rich_text', 'faq']);
+    expect($page->blocks[0]['data']['html']['fr'])->toBe('<p>Texte revu par le client.</p>');
+    expect($page->hasMedia('cover'))->toBeFalse();
 });
 
 it('seeds the FAQ items with real answers', function () {
@@ -104,12 +191,12 @@ it('never republishes or overwrites a legal page the admin already edited', func
     expect(Page::where('menu_group', 'legal')->count())->toBe(3);
 });
 
-it('gives the about, contact and faq pages the sections they used to hardcode', function () {
+it('keeps the sections the about, contact and faq pages depend on', function () {
     $this->seed(ContentPagesSeeder::class);
 
     $types = fn (string $slug) => array_column(Page::where('slug', $slug)->first()->blocks, 'type');
 
-    expect($types('a-propos'))->toBe(['rich_text', 'testimonials', 'newsletter']);
-    expect($types('contact'))->toBe(['rich_text', 'contact_form']);
-    expect($types('faq'))->toBe(['rich_text', 'faq']);
+    expect($types('a-propos'))->toContain('testimonials', 'newsletter');
+    expect($types('contact'))->toContain('contact_form');
+    expect($types('faq'))->toContain('faq');
 });

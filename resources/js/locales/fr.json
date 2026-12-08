@@ -122,7 +122,9 @@
         "heading_title": "Galerie mise à jour régulièrement",
         "empty_heading": "Aucune photo pour le moment",
         "empty_body": "La galerie sera mise à jour prochainement.",
-        "open_photo": "Voir la photo {n} en grand"
+        "open_photo": "Voir la photo {n} en grand",
+        "no_kittens": "Aucun chaton n'est disponible pour le moment. Inscrivez-vous sur notre liste d'attente : nous vous recontactons pour une prochaine portée.",
+        "join_waiting_list": "Rejoindre la liste d'attente"
     },
     "breeders": {
         "meta_title": "Nos chats Bengal reproducteurs",
@@ -256,6 +258,8 @@
     },
     "pageBlocks": {
         "all_kittens": "Voir tous les chatons disponibles",
-        "open_photo": "Agrandir la photo {index}"
+        "open_photo": "Agrandir la photo {index}",
+        "no_kittens": "Aucun chaton n'est disponible pour le moment. Inscrivez-vous sur notre liste d'attente : nous vous recontactons pour une prochaine portée.",
+        "join_waiting_list": "Rejoindre la liste d'attente"
     }
 }
