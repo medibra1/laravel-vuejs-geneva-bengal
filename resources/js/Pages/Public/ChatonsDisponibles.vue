@@ -17,6 +17,10 @@ const props = defineProps<{
 
 const page = usePage<PageProps>();
 const activeColor = computed(() => page.props.colors.find((color) => color.slug === props.activeColorSlug));
+
+const waitingListHref = computed(() =>
+    route('pages.contact', activeColor.value ? { raison: 'liste-attente', couleur: activeColor.value.slug } : { raison: 'liste-attente' }),
+);
 </script>
 
 <template>
@@ -47,7 +51,7 @@ const activeColor = computed(() => page.props.colors.find((color) => color.slug 
                 <CatCard v-for="(cat, index) in cats" :key="cat.id" :cat="cat" :eager="index < 4" />
             </div>
 
-            <div v-else class="mt-12 py-16 text-center">
+            <div v-else class="mt-12 pt-16 text-center">
                 <h2 class="text-xl font-semibold text-neutral-900">{{ $t('catsList.no_results_heading') }}</h2>
                 <p class="mt-2 text-neutral-600">
                     <template v-if="activeColor">
@@ -57,6 +61,21 @@ const activeColor = computed(() => page.props.colors.find((color) => color.slug 
                         {{ $t('catsList.no_results_generic') }}
                     </template>
                 </p>
+            </div>
+
+            <!-- A kitten of the wanted color may only come with a future
+                 litter: always offer the waiting list, prefilled with the
+                 color being browsed. -->
+            <div class="mx-auto mt-12 max-w-2xl rounded-[10px] bg-white px-6 py-8 text-center shadow-sm">
+                <h2 class="font-heading text-brand-gray text-lg font-bold tracking-wide uppercase">{{ $t('catsList.waiting_list_title') }}</h2>
+                <p class="mt-3 text-neutral-700">
+                    {{
+                        activeColor
+                            ? $t('catsList.waiting_list_text_color', { color: activeColor.name })
+                            : $t('catsList.waiting_list_text')
+                    }}
+                </p>
+                <Link :href="waitingListHref" class="btn-outline-brand mt-6">{{ $t('catsList.waiting_list_button') }}</Link>
             </div>
         </section>
 

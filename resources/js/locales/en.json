@@ -85,7 +85,11 @@
         "reset": "Reset",
         "no_results_heading": "No results",
         "no_results_color": "No {color} kitten available at the moment.",
-        "no_results_generic": "No kittens available at the moment. The list will be updated as soon as possible."
+        "no_results_generic": "No kittens available at the moment. The list will be updated as soon as possible.",
+        "waiting_list_title": "Can't find your future companion?",
+        "waiting_list_text": "Join our waiting list: we'll get back to you as soon as a kitten matches what you're looking for.",
+        "waiting_list_text_color": "Join our waiting list for a {color} kitten: we'll get back to you as soon as an upcoming litter is announced.",
+        "waiting_list_button": "Join the waiting list"
     },
     "catDetail": {
         "meta_title_kitten": "{name} — Available Bengal kitten",
@@ -200,7 +204,9 @@
         "reason_question": "Question",
         "submit": "Send",
         "success": "Your message has been sent.",
-        "prefilled_message": "I am interested in {name}."
+        "prefilled_message": "I am interested in {name}.",
+        "waiting_list_message": "I would like to join your waiting list for an upcoming litter.",
+        "waiting_list_message_color": "I would like to join your waiting list for a {color} kitten."
     },
     "deposit": {
         "reserve_button": "Reserve with a deposit of {amount}",
