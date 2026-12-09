@@ -39,6 +39,7 @@ const props = defineProps<{
     siblings?: SiblingPage[];
     preview?: PreviewInfo;
     prefilledCat?: { id: number; name: string } | null;
+    prefilledWaitingList?: { color: string | null } | null;
 }>();
 
 /** One public component per block type — see App\Enums\PageBlockType. */
@@ -66,7 +67,9 @@ function isSection(block: PublicPageBlock): boolean {
 }
 
 function blockProps(block: PublicPageBlock): Record<string, unknown> {
-    return block.type === 'contact_form' ? { prefilledCat: props.prefilledCat ?? null } : { data: block.data };
+    return block.type === 'contact_form'
+        ? { prefilledCat: props.prefilledCat ?? null, prefilledWaitingList: props.prefilledWaitingList ?? null }
+        : { data: block.data };
 }
 
 const coverSlides = computed<BannerImage[]>(() => (props.page.cover ? [props.page.cover] : []));

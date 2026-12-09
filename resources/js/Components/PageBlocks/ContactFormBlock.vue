@@ -12,6 +12,8 @@ import type { PageProps } from '@/types';
 const props = defineProps<{
     /** Kitten preselected via /contact?chaton={slug} ("Adopte moi" button). */
     prefilledCat?: { id: number; name: string } | null;
+    /** Waiting list preselected via /contact?raison=liste-attente[&couleur={slug}]. */
+    prefilledWaitingList?: { color: string | null } | null;
 }>();
 
 const pageCtx = usePage<PageProps>();
@@ -28,13 +30,27 @@ const reasonOptions = computed(() => [
     { label: t('contact.reason_question'), value: 'question' },
 ]);
 
+function initialMessage(): string {
+    if (props.prefilledCat) {
+        return t('contact.prefilled_message', { name: props.prefilledCat.name });
+    }
+
+    if (props.prefilledWaitingList) {
+        return props.prefilledWaitingList.color
+            ? t('contact.waiting_list_message_color', { color: props.prefilledWaitingList.color })
+            : t('contact.waiting_list_message');
+    }
+
+    return '';
+}
+
 const contactForm = useForm({
     name: '',
     email: '',
-    reason: props.prefilledCat ? 'adopt' : 'question',
+    reason: props.prefilledCat ? 'adopt' : props.prefilledWaitingList ? 'waiting_list' : 'question',
     cat_id: props.prefilledCat?.id ?? null,
     city: '',
-    message: props.prefilledCat ? t('contact.prefilled_message', { name: props.prefilledCat.name }) : '',
+    message: initialMessage(),
     [honeypot.nameFieldName]: '',
     [honeypot.validFromFieldName]: honeypot.encryptedValidFrom,
 });

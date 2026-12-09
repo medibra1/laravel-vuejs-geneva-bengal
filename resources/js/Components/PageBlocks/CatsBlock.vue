@@ -26,7 +26,7 @@ defineProps<{
             <!-- Nothing to list: point to the waiting list rather than a bare "no results". -->
             <div v-else class="mx-auto mt-8 max-w-xl text-center">
                 <p class="text-neutral-600">{{ $t('pageBlocks.no_kittens') }}</p>
-                <Link :href="route('pages.contact')" class="btn-outline-brand mt-6">{{ $t('pageBlocks.join_waiting_list') }}</Link>
+                <Link :href="route('pages.contact', { raison: 'liste-attente' })" class="btn-outline-brand mt-6">{{ $t('pageBlocks.join_waiting_list') }}</Link>
             </div>
         </div>
     </section>

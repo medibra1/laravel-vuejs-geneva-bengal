@@ -85,7 +85,11 @@
         "reset": "Réinitialiser",
         "no_results_heading": "Aucun résultat",
         "no_results_color": "Pas de chaton {color} disponible pour le moment.",
-        "no_results_generic": "Pas de chatons disponibles pour le moment. La liste sera mise à jour dès que possible."
+        "no_results_generic": "Pas de chatons disponibles pour le moment. La liste sera mise à jour dès que possible.",
+        "waiting_list_title": "Vous ne trouvez pas votre futur compagnon ?",
+        "waiting_list_text": "Inscrivez-vous sur notre liste d'attente : nous vous recontactons dès qu'un chaton correspond à votre recherche.",
+        "waiting_list_text_color": "Inscrivez-vous sur notre liste d'attente pour un chaton {color} : nous vous recontactons dès qu'une prochaine portée s'annonce.",
+        "waiting_list_button": "Rejoindre la liste d'attente"
     },
     "catDetail": {
         "meta_title_kitten": "{name} — Chaton Bengal disponible",
@@ -200,7 +204,9 @@
         "reason_question": "Question",
         "submit": "Envoyer",
         "success": "Votre message a bien été envoyé.",
-        "prefilled_message": "Je suis intéressé(e) par {name}."
+        "prefilled_message": "Je suis intéressé(e) par {name}.",
+        "waiting_list_message": "Je souhaite m'inscrire sur votre liste d'attente pour une prochaine portée.",
+        "waiting_list_message_color": "Je souhaite m'inscrire sur votre liste d'attente pour un chaton {color}."
     },
     "deposit": {
         "reserve_button": "Réserver avec un acompte de {amount}",
