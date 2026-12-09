@@ -62,6 +62,13 @@ class PublicPagePresenter
             $props['prefilledCat'] = $request->filled('chaton')
                 ? Cat::query()->where('slug', $request->query('chaton'))->first(['id', 'name'])
                 : null;
+
+            // "Join the waiting list" (empty kittens list, possibly filtered
+            // by color) links to /contact?raison=liste-attente[&couleur={slug}]
+            // to preselect that reason and mention the color in the message.
+            $props['prefilledWaitingList'] = $request->query('raison') === 'liste-attente'
+                ? ['color' => $request->filled('couleur') ? Color::query()->where('slug', $request->query('couleur'))->value('name') : null]
+                : null;
         }
 
         return $props;

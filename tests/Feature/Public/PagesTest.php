@@ -223,3 +223,23 @@ it('turns image block media ids into URLs and skips images that no longer exist'
         ->has('blocks.1.data.images', 1)
     );
 });
+
+it('preselects the waiting list on the contact page, with the color asked for', function () {
+    refreshApplicationWithLocale('fr');
+
+    Page::factory()->create([
+        'slug' => 'contact',
+        'is_published' => true,
+        'blocks' => [PageBlocks::make(PageBlockType::ContactForm)],
+    ]);
+    $silver = Color::factory()->create(['name' => 'Silver']);
+
+    $this->get('/fr/contact?raison=liste-attente&couleur='.$silver->slug)
+        ->assertInertia(fn ($page) => $page->where('prefilledWaitingList.color', 'Silver'));
+
+    $this->get('/fr/contact?raison=liste-attente')
+        ->assertInertia(fn ($page) => $page->where('prefilledWaitingList.color', null));
+
+    $this->get('/fr/contact')
+        ->assertInertia(fn ($page) => $page->where('prefilledWaitingList', null));
+});
