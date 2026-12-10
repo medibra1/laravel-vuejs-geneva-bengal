@@ -134,6 +134,7 @@ drilling:
 | `menuPages` | CMS pages with a `menu_group`, for the public dropdown nav |
 | `colors` | full color list, for the public "browse by color" nav |
 | `socialLinks`, `address`, `phone`, `email`, `logoUrl` | from `site_settings`, needed on every public page (header/footer) |
+| `features` | public module switches (`onlineDeposits`, `newsletter`, `newsletterDoubleOptIn`, `littersPage`, `breedersPage`), read through `useFeatures()` — see [admin.md](admin.md#site-modules-super_admin-only) |
 | `honeypot` | `spatie/laravel-honeypot` field names + encrypted timestamp, for the contact/newsletter forms (`randomize_name_field_name` is off so the name is stable) |
 | `alternateUrls` | hreflang alternates for the current page — see [seo.md](seo.md) |
 | `ziggy` | route table, including for SSR — see above |

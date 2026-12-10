@@ -7,5 +7,6 @@
     "Please enter a valid email address.": "Please enter a valid email address.",
     "The email address may not exceed 255 characters.": "The email address may not exceed 255 characters.",
     "Disposable email addresses are not accepted.": "Disposable email addresses are not accepted.",
-    "Please check your inbox to confirm your subscription.": "Thank you! Please check your inbox to confirm your subscription."
+    "Please check your inbox to confirm your subscription.": "Thank you! Please check your inbox to confirm your subscription.",
+    "Thank you, you are now subscribed to our newsletter.": "Thank you, you are now subscribed to our newsletter."
 }

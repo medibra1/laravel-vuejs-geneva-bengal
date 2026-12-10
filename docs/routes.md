@@ -140,12 +140,14 @@ Route-model-bound `Cat` by slug. → `Public/ChatonDetail`: `cat`
 (`CatResource`), `depositAmount` (int, `SiteSetting::get('deposit_amount',
 50000)`), `heroSlides`.
 
-**breeders** — GET `/nos-chats-reproducteurs` (`cats.breeders`). No
+**breeders** — GET `/nos-chats-reproducteurs` (`cats.breeders`). 404 while
+`feature_breeders_page` is off (`EnsureFeatureEnabled`). No
 status/price filtering (not applicable to breeders). → `Public/Reproducteurs`:
 `cats` (`CatResource[]`, all `type = Breeder`), `heroSlides`.
 
 ### `LitterController`
-**index** — GET `/portees-prevues` (`litters.index`). No validation. →
+**index** — GET `/portees-prevues` (`litters.index`). 404 while
+`feature_litters_page` is off (`EnsureFeatureEnabled`). No validation. →
 `Public/PorteesPrevues`: `litters` (array of `{id, expected_date (Y-m-d),
 notes, sire, dam}`, each parent a `{id, slug, name, color, photo_url}|null`
 — future litters only, ascending), `heroSlides`.
@@ -193,7 +195,11 @@ pending (`confirmed_at = null`; an unsubscribed address is reset to pending)
 and emails a locale-pinned `NewsletterConfirmationRequestNotification` with a
 signed link. No staff alert, no welcome email at this stage. Always →
 `back()->with('success', ...)` with the same "check your inbox" message,
-whatever the address's state.
+whatever the address's state. With `feature_newsletter_double_opt_in`
+switched off, a new or returning address is confirmed on the spot instead
+(same effects as **confirm** below) and the message becomes "you are now
+subscribed". The route 404s while `feature_newsletter` is off
+(`EnsureFeatureEnabled`) — see [admin.md](admin.md#site-modules-super_admin-only).
 
 **confirm** — GET `/newsletter/confirm/{subscriber}` (`newsletter.confirm`).
 Signed URL from `URL::temporarySignedRoute()`, valid
@@ -225,6 +231,7 @@ flash `error` toast instead of a 429 page (`bootstrap/app.php`).
 
 ### `DepositController`
 **store** — POST `/deposits` (`deposits.store`). Middleware:
+`EnsureFeatureEnabled` (`feature_online_deposits`, 404 when off),
 `ProtectAgainstSpam`. (GET `/deposits` is an inline closure redirecting to
 `cats.index` — no controller, no form data to render otherwise.) Request:
 `Public\StoreDepositRequest` — `name` (required, string, max:255), `email`
@@ -236,7 +243,8 @@ Stripe call yet — `Public/DepositPay`: `catId`, `catName`, `catSlug`
 (`config('services.stripe.key')`), `name`/`email`/`phone` (echoed back).
 
 **confirmIntent** — POST `/deposits/confirm-intent`
-(`deposits.confirm-intent`). Middleware: `ProtectAgainstSpam`. Request:
+(`deposits.confirm-intent`). Middleware: `EnsureFeatureEnabled`
+(`feature_online_deposits`), `ProtectAgainstSpam`. Request:
 `Public\ConfirmPaymentIntentRequest` — same shape as `StoreDepositRequest`.
 Guard: if `cat_id` set and `Deposit::blocksNewReservation($catId)` →
 `ValidationException` on `cat_id` ("This kitten has already been
@@ -648,7 +656,7 @@ or `status !== Pending`. Sets `cat_id`, calls
 **edit** — GET `admin/settings`. No validation. → `Admin/Settings/Edit`:
 `settings` (`{key: value}` map of the 12 fixed keys — social links,
 address/phone/email, deposit amount, price range, default SEO text),
-`logoUrl` (string|null).
+`features` (`{feature_*: bool}`, see `SiteFeature`), `logoUrl` (string|null).
 
 **update** — PUT `admin/settings`. Request:
 `Admin\UpdateSiteSettingsRequest` — `social_facebook`/`social_instagram`/
@@ -658,7 +666,9 @@ address/phone/email, deposit amount, price range, default SEO text),
 integer, min:0), `price_range_max` (nullable, integer, min:0,
 gte:price_range_min), `default_seo_title` (nullable, string, max:255),
 `default_seo_description` (nullable, string, max:500), `logo` (nullable,
-image, max:2048). Persists via `SiteSetting::set()`, explicit `(int)` cast
+image, max:2048), `features` (sometimes, array restricted to the
+`SiteFeature` keys, each boolean — a key left out keeps its value).
+Clears the cached sitemap. Persists via `SiteSetting::set()`, explicit `(int)` cast
 on the three numeric keys (see [domain-model.md](domain-model.md#cms-content--page-faqitem-testimonial-sitesetting)
 for the bug this guards against). → `redirect(admin.settings.edit)`.
 
