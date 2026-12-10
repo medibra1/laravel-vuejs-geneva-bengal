@@ -229,6 +229,25 @@ export interface SiteSettings {
     default_seo_description: string | null;
 }
 
+/** Public-site module switches, as shared on every page (camelCase). */
+export interface SiteFeatures {
+    onlineDeposits: boolean;
+    newsletter: boolean;
+    newsletterDoubleOptIn: boolean;
+    littersPage: boolean;
+    breedersPage: boolean;
+}
+
+/** The same switches as stored, keyed by site_settings key (Settings screen). */
+export type SiteFeatureSettings = Record<
+    | 'feature_online_deposits'
+    | 'feature_newsletter'
+    | 'feature_newsletter_double_opt_in'
+    | 'feature_litters_page'
+    | 'feature_breeders_page',
+    boolean
+>;
+
 export interface Honeypot {
     enabled: boolean;
     nameFieldName: string;

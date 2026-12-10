@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\SiteFeature;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\CatController;
 use App\Http\Controllers\Public\ContactController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Public\NewsletterController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\Public\StripeWebhookController;
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\RequireHoneypotFields;
 use App\Jobs\ReconcileCheckouts;
 use App\Models\NewsletterSubscriber;
@@ -34,9 +36,13 @@ Route::localize(function (): void {
     // happens to also be a cat slug.
     Route::get('/chatons-disponibles/couleur/{color:slug}', [CatController::class, 'filterByColor'])->name('cats.index.color');
     Route::get('/chatons-disponibles/{cat:slug}', [CatController::class, 'show'])->name('cats.show');
-    Route::get('/nos-chats-reproducteurs', [CatController::class, 'breeders'])->name('cats.breeders');
+    Route::get('/nos-chats-reproducteurs', [CatController::class, 'breeders'])
+        ->middleware(EnsureFeatureEnabled::for(SiteFeature::BreedersPage))
+        ->name('cats.breeders');
 
-    Route::get('/portees-prevues', [LitterController::class, 'index'])->name('litters.index');
+    Route::get('/portees-prevues', [LitterController::class, 'index'])
+        ->middleware(EnsureFeatureEnabled::for(SiteFeature::LittersPage))
+        ->name('litters.index');
 
     Route::get('/galerie', [GalleryController::class, 'index'])->name('galleries.index');
 
@@ -59,9 +65,12 @@ Route::localize(function (): void {
         ->middleware(['throttle:contact', RequireHoneypotFields::class, ProtectAgainstSpam::class])
         ->name('contact.store');
 
-    // Named limiters defined in AppServiceProvider::boot().
+    // Named limiters defined in AppServiceProvider::boot(). The confirm
+    // and unsubscribe links below stay reachable when the newsletter is
+    // switched off: a link already sent by email must keep working, and
+    // unsubscribing is a legal obligation.
     Route::post('/newsletter', [NewsletterController::class, 'store'])
-        ->middleware(['throttle:newsletter', RequireHoneypotFields::class, ProtectAgainstSpam::class])
+        ->middleware([EnsureFeatureEnabled::for(SiteFeature::Newsletter), 'throttle:newsletter', RequireHoneypotFields::class, ProtectAgainstSpam::class])
         ->name('newsletter.store');
     // Signed link from the double opt-in email. The signature is checked
     // in the controller (not the `signed` middleware) so an expired link
@@ -72,8 +81,11 @@ Route::localize(function (): void {
     Route::get('/newsletter/unsubscribe/{token}', [NewsletterController::class, 'unsubscribe'])
         ->name('newsletter.unsubscribe');
 
+    // Switching online deposits off only closes the way in. The return
+    // page (and the Stripe webhook, outside this group) keep working so a
+    // payment already under way still completes normally.
     Route::post('/deposits', [DepositController::class, 'store'])
-        ->middleware(ProtectAgainstSpam::class)
+        ->middleware([EnsureFeatureEnabled::for(SiteFeature::OnlineDeposits), ProtectAgainstSpam::class])
         ->name('deposits.store');
     // store() needs the form data (name/email/cat_id) that only exists on
     // the POST request that got the visitor here — a raw GET (browser
@@ -87,7 +99,7 @@ Route::localize(function (): void {
     // JSON endpoint, not an Inertia page: this is a background fetch that
     // returns a client_secret, never a navigation.
     Route::post('/deposits/confirm-intent', [DepositController::class, 'confirmIntent'])
-        ->middleware(ProtectAgainstSpam::class)
+        ->middleware([EnsureFeatureEnabled::for(SiteFeature::OnlineDeposits), ProtectAgainstSpam::class])
         ->name('deposits.confirm-intent');
     // Keyed on the Stripe PaymentIntent id, not a Deposit id: no Deposit is
     // created up front (see CLAUDE.md) — the visitor lands here straight

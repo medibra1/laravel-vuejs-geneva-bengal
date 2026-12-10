@@ -2,8 +2,10 @@
 import { useForm, usePage } from '@inertiajs/vue3';
 import type { PageProps } from '@/types';
 import LegalPageNotice from '@/Components/LegalPageNotice.vue';
+import { useFeatures } from '@/Composables/useFeatures';
 
 const page = usePage<PageProps>();
+const features = useFeatures();
 const honeypot = page.props.honeypot;
 
 const form = useForm({
@@ -57,7 +59,7 @@ function submit(): void {
         {{ $t('newsletter.error') }}
     </p>
     <p v-else-if="form.recentlySuccessful" class="mt-2 text-sm text-emerald-700">
-        {{ $t('newsletter.success') }}
+        {{ features.newsletterDoubleOptIn ? $t('newsletter.success') : $t('newsletter.success_direct') }}
     </p>
     <LegalPageNotice
         class="mt-2"

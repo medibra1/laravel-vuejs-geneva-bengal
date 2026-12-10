@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Enums\CatType;
+use App\Enums\SiteFeature;
 use App\Http\Controllers\Controller;
 use App\Models\Cat;
 use App\Models\Page;
@@ -27,12 +28,22 @@ class SitemapController extends Controller
         $sitemap = Sitemap::create();
         $locales = Localizer::supportedLocales();
 
-        foreach (['', '/chatons-disponibles', '/a-propos', '/contact', '/galerie', '/nos-chats-reproducteurs', '/portees-prevues'] as $path) {
+        $paths = ['', '/chatons-disponibles', '/a-propos', '/contact', '/galerie'];
+        // Switched-off pages 404 (see EnsureFeatureEnabled), so they leave
+        // the sitemap too. SiteSettingController clears the cached copy.
+        if (SiteFeature::BreedersPage->enabled()) {
+            $paths[] = '/nos-chats-reproducteurs';
+        }
+        if (SiteFeature::LittersPage->enabled()) {
+            $paths[] = '/portees-prevues';
+        }
+
+        foreach ($paths as $path) {
             $this->addLocalizedEntry($sitemap, $path, $locales);
         }
 
         Cat::query()
-            ->whereIn('type', [CatType::Kitten, CatType::Breeder])
+            ->whereIn('type', SiteFeature::BreedersPage->enabled() ? [CatType::Kitten, CatType::Breeder] : [CatType::Kitten])
             ->get(['slug'])
             ->each(fn (Cat $cat) => $this->addLocalizedEntry($sitemap, "/chatons-disponibles/{$cat->slug}", $locales));
 

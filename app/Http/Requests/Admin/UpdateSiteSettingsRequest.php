@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\SiteFeature;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -39,6 +40,9 @@ class UpdateSiteSettingsRequest extends FormRequest
             'price_range_max' => ['nullable', 'integer', 'min:0', 'gte:price_range_min'],
             'default_seo_title' => ['nullable', 'string', 'max:255'],
             'default_seo_description' => ['nullable', 'string', 'max:500'],
+            // Module switches — see SiteFeature. Keyed by case value.
+            'features' => ['sometimes', 'array:'.implode(',', array_column(SiteFeature::cases(), 'value'))],
+            'features.*' => ['boolean'],
             // Handled separately in SiteSettingController::update() (media,
             // not a plain SiteSetting::set() value) — validated here anyway
             // so a bad upload gets a normal form error instead of an

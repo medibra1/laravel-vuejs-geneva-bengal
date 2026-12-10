@@ -72,6 +72,7 @@
         "email_placeholder": "E-mail",
         "submit": "S'inscrire",
         "success": "Merci ! Vérifiez votre boîte mail pour confirmer votre inscription.",
+        "success_direct": "Merci, vous êtes maintenant inscrit à notre infolettre.",
         "error": "Une erreur est survenue. Vérifiez votre adresse e-mail et réessayez."
     },
     "catsList": {

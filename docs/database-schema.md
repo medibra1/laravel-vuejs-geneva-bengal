@@ -91,7 +91,9 @@ int, default `0`).
 `key` (string, unique), `value` (json, nullable — always read/written
 through the `SiteSetting` model's cast, never a raw query builder call,
 see [domain-model.md](domain-model.md#cms-content--page-faqitem-testimonial-sitesetting)
-for a real bug this caused once).
+for a real bug this caused once). Keys `feature_*` are the public module
+switches (booleans, see [admin.md](admin.md#site-modules-super_admin-only));
+missing means on.
 
 ### `contact_requests`
 `name`, `email`, `reason` (string — `ContactReason` enum), `cat_id` (fk →

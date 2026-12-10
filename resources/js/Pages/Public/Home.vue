@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import NewsletterForm from '@/Components/NewsletterForm.vue';
+import { useFeatures } from '@/Composables/useFeatures';
 import SectionHeading from '@/Components/SectionHeading.vue';
 import HeroSlider from '@/Components/HeroSlider.vue';
 import SocialLinks from '@/Components/SocialLinks.vue';
@@ -19,6 +20,7 @@ defineProps<{
 }>();
 
 const socialLinks = usePage<PageProps>().props.socialLinks;
+const features = useFeatures();
 
 // No dedicated page/route yet for international shipping info — placeholder.
 // The social feed tiles/CTA below use the real socialLinks.facebook URL.
@@ -88,7 +90,7 @@ const placeholderHref = '#';
             </div>
         </section>
 
-        <section class="bg-brand-canvas border-b border-gray-200 py-16 sm:py-24">
+        <section v-if="features.newsletter" class="bg-brand-canvas border-b border-gray-200 py-16 sm:py-24">
             <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-6 lg:grid-cols-2">
                 <div>
                     <SectionHeading :script="$t('newsletter.section_script')" :title="$t('newsletter.section_title')" />

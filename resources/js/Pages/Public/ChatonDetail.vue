@@ -7,6 +7,7 @@ import PageBanner from '@/Components/PageBanner.vue';
 import SectionHeading from '@/Components/SectionHeading.vue';
 import NewsletterForm from '@/Components/NewsletterForm.vue';
 import DepositForm from '@/Components/DepositForm.vue';
+import { useFeatures } from '@/Composables/useFeatures';
 import PhotoLightbox from '@/Components/PhotoLightbox.vue';
 import ResponsiveImage from '@/Components/ResponsiveImage.vue';
 import type { PageProps } from '@/types';
@@ -19,6 +20,7 @@ const props = defineProps<{
 }>();
 
 const page = usePage<PageProps>();
+const features = useFeatures();
 const { t, locale } = useI18n();
 
 const selectedPhotoIndex = ref(0);
@@ -202,7 +204,7 @@ function formatPrice(cents: number | null): string {
                         <Link :href="route('pages.contact', { chaton: cat.slug })" class="btn-outline-brand">
                             {{ $t('catDetail.adopt_me') }}
                         </Link>
-                        <DepositForm v-if="cat.status === 'disponible'" :cat-id="cat.id" :amount-label="depositAmountLabel" />
+                        <DepositForm v-if="features.onlineDeposits && cat.status === 'disponible'" :cat-id="cat.id" :amount-label="depositAmountLabel" />
                     </div>
                     <div v-else class="mt-8">
                         <Link :href="route('pages.contact')" class="btn-outline-brand">
@@ -225,7 +227,7 @@ function formatPrice(cents: number | null): string {
             </div>
         </section>
 
-        <section class="py-16 sm:py-24">
+        <section v-if="features.newsletter" class="py-16 sm:py-24">
             <div class="mx-auto max-w-3xl px-6 text-center">
                 <SectionHeading :script="$t('newsletter.section_script')" :title="$t('newsletter.section_title')" center />
                 <div class="mt-6 flex justify-center">

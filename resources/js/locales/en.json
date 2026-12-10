@@ -72,6 +72,7 @@
         "email_placeholder": "Email",
         "submit": "Subscribe",
         "success": "Thank you! Please check your inbox to confirm your subscription.",
+        "success_direct": "Thank you, you are now subscribed to our newsletter.",
         "error": "Something went wrong. Please check your email address and try again."
     },
     "catsList": {

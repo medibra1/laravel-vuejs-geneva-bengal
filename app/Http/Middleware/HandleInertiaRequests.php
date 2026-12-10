@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\SiteFeature;
 use App\Models\Color;
 use App\Models\Page;
 use App\Models\SiteSetting;
@@ -103,6 +104,10 @@ class HandleInertiaRequests extends Middleware
             // request) which is deliberately per-controller instead — see
             // SharesHeroSlides.
             'logoUrl' => SiteSetting::query()->where('key', 'logo')->first()?->getFirstMediaUrl('logo') ?: null,
+            // Module switches from the Settings screen (see SiteFeature),
+            // one query: the layout hides menu links, and the pages hide
+            // the newsletter/deposit forms, of a module switched off.
+            'features' => fn () => $this->features(),
             // Shared globally (not per-controller) since more than one
             // public form needs it (contact, newsletter signup).
             'honeypot' => app(Honeypot::class),
@@ -123,6 +128,24 @@ class HandleInertiaRequests extends Middleware
                 ...(new LocalizerZiggyV2)->toArray(),
                 'location' => $request->url(),
             ],
+        ];
+    }
+
+    /**
+     * camelCase keys for the frontend (PageProps.features).
+     *
+     * @return array<string, bool>
+     */
+    private function features(): array
+    {
+        $states = SiteFeature::states();
+
+        return [
+            'onlineDeposits' => $states[SiteFeature::OnlineDeposits->value],
+            'newsletter' => $states[SiteFeature::Newsletter->value],
+            'newsletterDoubleOptIn' => $states[SiteFeature::NewsletterDoubleOptIn->value],
+            'littersPage' => $states[SiteFeature::LittersPage->value],
+            'breedersPage' => $states[SiteFeature::BreedersPage->value],
         ];
     }
 

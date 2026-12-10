@@ -26,6 +26,29 @@ deactivate, demote, or delete the **last** active `super_admin` —
 checked before any of those three actions succeed. Losing the last one
 would mean nobody could manage admin accounts anymore.
 
+## Site modules (`super_admin` only)
+
+The Settings screen (`admin/settings`) starts with on/off switches for the
+parts of the public site the client may want to turn off without a code
+change. Each is a boolean `site_settings` row keyed by an
+`App\Enums\SiteFeature` case; a missing row means **on** (the behaviour
+before the switches existed), which is why `SiteSettingsSeeder` doesn't
+seed them.
+
+| Switch (`site_settings` key) | Off means |
+|---|---|
+| Online deposit (`feature_online_deposits`) | No deposit form on a kitten's page (the "Adopt me" contact button stays); `deposits.store` and `deposits.confirm-intent` 404. The return page and the Stripe webhook keep working, so a payment already under way completes. Admin-recorded deposits are unaffected. |
+| Newsletter (`feature_newsletter`) | Every signup form and newsletter page block is hidden; `newsletter.store` 404s. The confirm and unsubscribe links keep working (a link already emailed, and the legal unsubscribe). |
+| Email confirmation (`feature_newsletter_double_opt_in`) | Signup is confirmed on the spot: staff alert and welcome email straight away, no confirmation link. Recommended **on** — without it anyone can subscribe someone else's address. |
+| Planned litters page (`feature_litters_page`) | Menu link hidden, page 404s, removed from the sitemap. |
+| Breeders page (`feature_breeders_page`) | Same, and breeder detail pages leave the sitemap (they stay reachable by URL). |
+
+Server side, `EnsureFeatureEnabled::for(SiteFeature::X)` guards the routes;
+the frontend reads the shared `features` prop through `useFeatures()` only
+to hide links and forms. The admin keeps every screen whatever the
+switches say — turning a module off hides it from visitors, it doesn't
+remove its data.
+
 ## Dashboard
 
 `Admin\DashboardController` (Inertia page on first load,

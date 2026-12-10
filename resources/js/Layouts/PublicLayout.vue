@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLegalPages } from '@/Composables/useLegalPages';
+import { useFeatures } from '@/Composables/useFeatures';
 import type { PageProps } from '@/types';
 import SocialLinks from '@/Components/SocialLinks.vue';
 import ScrollToTop from '@/Components/ScrollToTop.vue';
@@ -33,6 +34,7 @@ const email = computed(() => page.props.email);
 const raceInfoPages = computed(() => menuPages.value.filter((p) => p.menu_group === 'race_info'));
 const adoptionPages = computed(() => menuPages.value.filter((p) => p.menu_group === 'adoption'));
 const { legalPages } = useLegalPages();
+const features = useFeatures();
 
 function switchLocaleHref(locale: string): string {
     if (alternateUrls.value[locale]) {
@@ -135,8 +137,8 @@ watch(
                             </li>
                         </ul>
                     </li>
-                    <li><Link :href="route('cats.breeders')" class="hover:text-brand-tan">{{ $t('nav.breeders') }}</Link></li>
-                    <li><Link :href="route('litters.index')" class="hover:text-brand-tan">{{ $t('nav.litters') }}</Link></li>
+                    <li v-if="features.breedersPage"><Link :href="route('cats.breeders')" class="hover:text-brand-tan">{{ $t('nav.breeders') }}</Link></li>
+                    <li v-if="features.littersPage"><Link :href="route('litters.index')" class="hover:text-brand-tan">{{ $t('nav.litters') }}</Link></li>
                     <li v-if="adoptionPages.length" class="group relative py-3">
                         <span class="hover:text-brand-tan flex cursor-default items-center gap-1">
                             {{ $t('nav.adoption') }}
@@ -267,10 +269,10 @@ watch(
                             </li>
                         </ul>
                     </li>
-                    <li class="border-b border-white/10">
+                    <li v-if="features.breedersPage" class="border-b border-white/10">
                         <Link :href="route('cats.breeders')" class="block py-4">{{ $t('nav.breeders') }}</Link>
                     </li>
-                    <li class="border-b border-white/10">
+                    <li v-if="features.littersPage" class="border-b border-white/10">
                         <Link :href="route('litters.index')" class="block py-4">{{ $t('nav.litters') }}</Link>
                     </li>
                     <li v-if="adoptionPages.length" class="border-b border-white/10">

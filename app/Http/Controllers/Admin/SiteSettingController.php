@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\SiteFeature;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSiteSettingsRequest;
 use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,19 +47,33 @@ class SiteSettingController extends Controller
 
         return Inertia::render('Admin/Settings/Edit', [
             'settings' => $settings,
+            'features' => SiteFeature::states(),
             'logoUrl' => $this->logoSetting()->getFirstMediaUrl('logo') ?: null,
         ]);
     }
 
     public function update(UpdateSiteSettingsRequest $request): RedirectResponse
     {
-        foreach ($request->safe()->except('logo') as $key => $value) {
+        foreach ($request->safe()->except(['logo', 'features']) as $key => $value) {
             if ($value !== null && in_array($key, self::INTEGER_KEYS, true)) {
                 $value = (int) $value;
             }
 
             SiteSetting::set($key, $value);
         }
+
+        // Stored as real booleans (not the "1"/"0" a multipart form posts),
+        // for the same reason INTEGER_KEYS are cast above. A switch missing
+        // from the request is left as it is rather than reset.
+        foreach (SiteFeature::cases() as $feature) {
+            if ($request->has("features.{$feature->value}")) {
+                SiteSetting::set($feature->value, $request->boolean("features.{$feature->value}"));
+            }
+        }
+
+        // The sitemap is cached for an hour and lists the litters/breeders
+        // pages only while they're switched on.
+        Cache::forget('sitemap.xml');
 
         if ($request->hasFile('logo')) {
             $this->logoSetting()->addMedia($request->file('logo'))->toMediaCollection('logo');

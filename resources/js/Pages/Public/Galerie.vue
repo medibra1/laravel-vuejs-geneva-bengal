@@ -5,6 +5,7 @@ import PublicLayout from '@/Layouts/PublicLayout.vue';
 import PageBanner from '@/Components/PageBanner.vue';
 import SectionHeading from '@/Components/SectionHeading.vue';
 import NewsletterForm from '@/Components/NewsletterForm.vue';
+import { useFeatures } from '@/Composables/useFeatures';
 import PhotoLightbox from '@/Components/PhotoLightbox.vue';
 import ResponsiveImage from '@/Components/ResponsiveImage.vue';
 import type { Gallery } from '@/types/models';
@@ -13,6 +14,7 @@ defineProps<{
     galleries: Gallery[];
     heroSlides: Gallery[];
 }>();
+const features = useFeatures();
 
 const openIndex = ref<number | null>(null);
 </script>
@@ -65,7 +67,7 @@ const openIndex = ref<number | null>(null);
             :photos="galleries.map((item) => ({ url: item.image_lg_url ?? item.image_url ?? '', caption: item.caption }))"
         />
 
-        <section class="bg-brand-canvas border-t border-gray-200 py-16 sm:py-24">
+        <section v-if="features.newsletter" class="bg-brand-canvas border-t border-gray-200 py-16 sm:py-24">
             <div class="mx-auto max-w-3xl px-6 text-center">
                 <SectionHeading :script="$t('newsletter.section_script')" :title="$t('newsletter.section_title')" center />
                 <div class="mt-6 flex justify-center">
