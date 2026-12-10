@@ -12,40 +12,46 @@ use Illuminate\Database\Seeder;
  * go live with an empty admin Settings form and a footer/header with no
  * social links or address (SiteSetting::get() falls back to null).
  *
- * Idempotent (SiteSetting::set() is already an updateOrCreate), same
- * convention as ContentPagesSeeder.
+ * Initial values only: this seeder runs on every deploy (see deploy.sh),
+ * so a key that already exists is left alone — otherwise each release
+ * would wipe whatever the client entered in the Settings screen.
  */
 class SiteSettingsSeeder extends Seeder
 {
     public function run(): void
     {
-        SiteSetting::set('social_facebook', 'https://facebook.com/people/Geneva-Bengals/100076101586572');
-        SiteSetting::set('social_instagram', 'https://instagram.com/geneva_bengals/');
+        $this->seedDefault('social_facebook', 'https://facebook.com/people/Geneva-Bengals/100076101586572');
+        $this->seedDefault('social_instagram', 'https://instagram.com/geneva_bengals/');
         // No real YouTube URL provided — the placeholder that used to live
         // here (carried over from DemoDataSeeder's original
         // seedSiteSettings()) was never actually the client's channel,
         // left null until a real one is given, same as social_tiktok below.
-        SiteSetting::set('social_youtube', null);
+        $this->seedDefault('social_youtube', null);
         // No real TikTok URL provided yet — left null until the client
         // gives one, fillable via the admin Settings form in the meantime.
-        SiteSetting::set('social_tiktok', null);
-        SiteSetting::set('address', '1209 Genève, Suisse');
+        $this->seedDefault('social_tiktok', null);
+        $this->seedDefault('address', '1209 Genève, Suisse');
         // No real phone/email provided yet — left null until the client
         // gives them, fillable via the admin Settings form in the
         // meantime. Public\PublicLayout.vue/Contact only render these when
         // set, same convention as social_tiktok/social_youtube above.
-        SiteSetting::set('phone', null);
-        SiteSetting::set('email', null);
-        SiteSetting::set('deposit_amount', 50000);
-        SiteSetting::set('price_range_min', 150000);
-        SiteSetting::set('price_range_max', 350000);
-        SiteSetting::set('default_seo_title', 'Geneva Bengal | Éleveur de chats Bengal à Genève');
-        SiteSetting::set(
+        $this->seedDefault('phone', null);
+        $this->seedDefault('email', null);
+        $this->seedDefault('deposit_amount', 50000);
+        $this->seedDefault('price_range_min', 150000);
+        $this->seedDefault('price_range_max', 350000);
+        $this->seedDefault('default_seo_title', 'Geneva Bengal | Éleveur de chats Bengal à Genève');
+        $this->seedDefault(
             'default_seo_description',
             "Élevage de chats Bengal à Genève, Suisse. Chatons en parfaite santé, élevés avec amour, disponibles à l'adoption.",
         );
 
         $this->seedLogo();
+    }
+
+    private function seedDefault(string $key, mixed $value): void
+    {
+        SiteSetting::query()->firstOrCreate(['key' => $key], ['value' => $value]);
     }
 
     /**

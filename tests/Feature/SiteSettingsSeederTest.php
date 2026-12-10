@@ -48,3 +48,14 @@ it('is idempotent — re-running does not duplicate rows', function () {
     expect(SiteSetting::where('key', 'social_facebook')->count())->toBe(1);
     expect(SiteSetting::where('key', 'logo')->count())->toBe(1);
 });
+
+it('never overwrites a value already edited in the admin (it runs on every deploy)', function () {
+    $this->seed(SiteSettingsSeeder::class);
+    SiteSetting::set('phone', '+41 22 000 00 00');
+    SiteSetting::set('deposit_amount', 30000);
+
+    $this->seed(SiteSettingsSeeder::class);
+
+    expect(SiteSetting::get('phone'))->toBe('+41 22 000 00 00');
+    expect(SiteSetting::get('deposit_amount'))->toBe(30000);
+});

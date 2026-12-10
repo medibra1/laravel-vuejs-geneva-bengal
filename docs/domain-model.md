@@ -170,7 +170,9 @@ The first six are real content (roles, the bootstrap super_admin from
 color reference list, real CMS copy for the race-info/adoption/FAQ pages,
 real site settings, and the homepage hero images) — without them a fresh
 production deploy would go live with empty nav dropdowns, a blank
-Settings form, and no hero images. `DemoDataSeeder` is Faker-generated
+Settings form, and no hero images. `SiteSettingsSeeder` only creates
+missing keys: it runs on every deploy, and overwriting would wipe what the
+client entered in the Settings screen. `DemoDataSeeder` is Faker-generated
 cats/owners/litters/galleries/testimonials/contact requests for local
 development only.
 
