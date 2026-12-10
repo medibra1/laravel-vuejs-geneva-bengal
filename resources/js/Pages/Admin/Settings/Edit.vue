@@ -7,12 +7,48 @@ import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
-import type { SiteSettings } from '@/types/models';
+import ToggleSwitch from 'primevue/toggleswitch';
+import type { SiteFeatureSettings, SiteSettings } from '@/types/models';
 
 const props = defineProps<{
     settings: SiteSettings;
+    features: SiteFeatureSettings;
     logoUrl: string | null;
 }>();
+
+/**
+ * Public-site module switches (App\Enums\SiteFeature). Turning one off
+ * hides it from visitors and closes its URLs; nothing in the admin or in
+ * the database is removed.
+ */
+const modules: { key: keyof SiteFeatureSettings; label: string; help: string; parent?: keyof SiteFeatureSettings }[] = [
+    {
+        key: 'feature_online_deposits',
+        label: 'Réservation en ligne avec acompte',
+        help: "Formulaire de paiement (carte, TWINT) sur la fiche d'un chaton. Désactivé : les visiteurs passent par le formulaire de contact. Les réservations saisies dans l'admin restent possibles.",
+    },
+    {
+        key: 'feature_newsletter',
+        label: 'Newsletter',
+        help: "Formulaires d'inscription sur le site. Désactivé : les formulaires disparaissent ; les abonnés existants et leur lien de désinscription sont conservés.",
+    },
+    {
+        key: 'feature_newsletter_double_opt_in',
+        label: 'Confirmation de l\'inscription par e-mail',
+        help: "Recommandé. L'inscription n'est validée qu'après un clic sur le lien reçu par e-mail, ce qui bloque les inscriptions faites par des robots ou avec l'adresse de quelqu'un d'autre. Désactivé : l'inscription est immédiate.",
+        parent: 'feature_newsletter',
+    },
+    {
+        key: 'feature_litters_page',
+        label: 'Page « Portées prévues »',
+        help: 'Page et lien du menu. Désactivé : la page renvoie une erreur 404 et sort du sitemap.',
+    },
+    {
+        key: 'feature_breeders_page',
+        label: 'Page « Nos chats reproducteurs »',
+        help: 'Page et lien du menu. Désactivé : la page renvoie une erreur 404 et sort du sitemap.',
+    },
+];
 
 const form = useForm({
     social_facebook: props.settings.social_facebook ?? '',
@@ -27,6 +63,7 @@ const form = useForm({
     price_range_max: props.settings.price_range_max ?? null,
     default_seo_title: props.settings.default_seo_title ?? '',
     default_seo_description: props.settings.default_seo_description ?? '',
+    features: { ...props.features },
     logo: null as File | null,
 });
 
@@ -73,6 +110,30 @@ function submit(): void {
         <div class="py-12">
             <div class="mx-auto max-w-3xl sm:px-6 lg:px-8">
                 <form class="space-y-8 bg-white dark:bg-neutral-800 p-6 shadow-sm sm:rounded-lg" @submit.prevent="submit">
+                    <section>
+                        <h3 class="font-semibold text-gray-800">Modules du site</h3>
+                        <ul class="mt-4 divide-y divide-gray-100 dark:divide-neutral-700">
+                            <li
+                                v-for="module in modules"
+                                :key="module.key"
+                                class="flex items-start gap-4 py-3"
+                                :class="{ 'pl-8': module.parent }"
+                            >
+                                <ToggleSwitch
+                                    v-model="form.features[module.key]"
+                                    :input-id="module.key"
+                                    :disabled="module.parent !== undefined && !form.features[module.parent]"
+                                    class="mt-0.5 shrink-0"
+                                />
+                                <div>
+                                    <label :for="module.key" class="font-medium text-gray-800 dark:text-white">{{ module.label }}</label>
+                                    <p class="text-sm text-gray-500 dark:text-neutral-400">{{ module.help }}</p>
+                                </div>
+                            </li>
+                        </ul>
+                        <InputError :message="form.errors.features" />
+                    </section>
+
                     <section>
                         <h3 class="font-semibold text-gray-800">Logo</h3>
                         <div class="mt-4">

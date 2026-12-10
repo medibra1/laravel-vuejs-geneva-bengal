@@ -1,4 +1,4 @@
-import type { AppNotifications, Color, Honeypot, MenuPage } from "./models";
+import type { AppNotifications, Color, Honeypot, MenuPage, SiteFeatures } from "./models";
 
 export interface User {
     id: number;
@@ -36,4 +36,7 @@ export type PageProps<
     logoUrl: string | null;
     honeypot: Honeypot;
     alternateUrls: Record<string, string>;
+    // Module switches from the admin Settings screen — read through
+    // useFeatures(), see HandleInertiaRequests::features().
+    features: SiteFeatures;
 };
